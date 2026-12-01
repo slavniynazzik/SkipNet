@@ -56,6 +56,12 @@ import {
   saveHostsState
 } from './hosts-state'
 import {
+  AUTO_PROFILE,
+  hasAnswers,
+  profilesWithAnswers,
+  resolveServiceProfile
+} from './hosts-selection'
+import {
   assertBalancedBlocks,
   buildHostsContent,
   countEditorBlockLines,
@@ -80,6 +86,7 @@ import {
   type RenderedHostsBlock
 } from './hosts-render'
 import { probeIps } from './hosts-health'
+import { pickAutoProfiles, type AutoPickResult } from './hosts-auto'
 import { resolveHosts, type ResolveResult } from './hosts-resolver'
 
 const BACKUPS_DIR = 'hosts-backups'
@@ -91,7 +98,12 @@ const HOSTNAME_RE =
   /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(?:\.(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?))*$/i
 
 function serviceHasAnswers(service: HostsService, profileId: string): boolean {
-  return (service.domains ?? []).some((domain) => (domain.answers[profileId]?.length ?? 0) > 0)
+  if (profileId === AUTO_PROFILE) {
+    return (service.domains ?? []).some((domain) =>
+      Object.values(domain.answers).some((ips) => ips.length > 0)
+    )
+  }
+  return hasAnswers(service, profileId)
 }
 
 let stateQueue: Promise<void> = Promise.resolve()
@@ -385,11 +397,15 @@ type ProbeMode =
   /** Full probe, ignoring the cache (explicit «Проверить адреса»). */
   | 'fresh'
 
-function serviceSelection(service: HostsService, state: HostsState): string | null {
+function serviceSelection(
+  catalog: HostsCatalog,
+  service: HostsService,
+  state: HostsState
+): string | null {
   const value = state.selection[service.id]
   if (!value || value === 'off') return null
   if (service.kind === 'hosts') return value === 'hosts' ? 'hosts' : null
-  return value === 'hosts' ? state.defaultDnsProfile || null : value
+  return resolveServiceProfile(catalog, service, state)
 }
 
 /**
@@ -408,11 +424,44 @@ async function planReachableState(
   state: HostsState,
   mode: ProbeMode
 ): Promise<{ state: HostsState; warnings: string[] }> {
-  if (mode === 'off') return { state, warnings: [] }
-
-  const cacheOnly = mode === 'cache'
+  const cacheOnly = mode !== 'fresh'
   const force = mode === 'fresh'
-  const selectionOf = (service: HostsService): string | null => serviceSelection(service, state)
+
+  // `auto` services first: choose the profile whose addresses actually answer,
+  // then probe/plan with that concrete profile. Unknown verdicts (cold cache in
+  // cache mode) leave the current/fallback choice untouched.
+  const auto = await pickAutoProfiles(catalog, state, (ips) =>
+    probeIps(ips, { cacheOnly, force })
+  )
+  let effective = state
+  if (auto.changed.length > 0) {
+    // The pick changed, so addresses verified through the previous profile may
+    // be a relay only that profile returns. Drop them and let rendering fall
+    // back to the new profile's catalog answers until the next refresh.
+    const switchedHostnames = auto.changed.flatMap((serviceId) => {
+      const service = catalog.services.find((item) => item.id === serviceId)
+      return service ? serviceHostnames(service) : []
+    })
+    effective = {
+      ...state,
+      resolvedIps: withoutResolvedHostnames(state, switchedHostnames)
+    }
+  }
+  if (
+    auto.changed.length > 0 ||
+    Object.keys(auto.autoProfiles).length !== Object.keys(state.autoProfiles ?? {}).length
+  ) {
+    effective = {
+      ...effective,
+      autoProfiles: auto.autoProfiles,
+      autoCheckedAt: new Date().toISOString()
+    }
+  }
+
+  if (mode === 'off') return { state: effective, warnings: [] }
+
+  const selectionOf = (service: HostsService): string | null =>
+    serviceSelection(catalog, service, effective)
 
   const perService: Array<{ service: HostsService; ips: string[] }> = []
   const all = new Set<string>()
@@ -422,7 +471,7 @@ async function planReachableState(
     const ips = [
       ...new Set(
         selectedEntries(service, selection).flatMap((entry) =>
-          effectiveEntryIps(state, entry.hostname, entry.ips)
+          effectiveEntryIps(effective, entry.hostname, entry.ips)
         )
       )
     ]
@@ -432,7 +481,7 @@ async function planReachableState(
   }
 
   if (all.size === 0) {
-    return { state: { ...state, skippedIps: [] }, warnings: [] }
+    return { state: { ...effective, skippedIps: [] }, warnings: [] }
   }
 
   // Distinguish "the pins are dead" from "this machine has no internet at
@@ -445,7 +494,7 @@ async function planReachableState(
     // apply the user's selection as-is and say the filtering was skipped —
     // never claim that nothing changed.
     return {
-      state,
+      state: effective,
       warnings: [
         'Фильтрация недоступных адресов пропущена (нет доступа к контрольным адресам)'
       ]
@@ -455,15 +504,17 @@ async function planReachableState(
   const reachable = await probeIps([...all], { cacheOnly, force })
   // Unknown verdicts (cold cache in `cache` mode) keep the previous decision:
   // a toggle must never re-introduce an address that was already proven dead.
-  const previouslySkipped = new Set((state.skippedIps ?? []).map((ip) => ip.toLowerCase()))
+  const previouslySkipped = new Set(
+    (effective.skippedIps ?? []).map((ip) => ip.toLowerCase())
+  )
   const skipped = [...all].filter((ip) => {
     const verdict = reachable.get(ip)
     if (verdict === undefined) return previouslySkipped.has(ip.toLowerCase())
     return verdict === false
   })
   const skippedSet = new Set(skipped)
-  const selection = { ...state.selection }
-  const restoreSelection = { ...(state.restoreSelection ?? {}) }
+  const selection = { ...effective.selection }
+  const restoreSelection = { ...(effective.restoreSelection ?? {}) }
   const disabled: string[] = []
 
   for (const item of perService) {
@@ -495,7 +546,10 @@ async function planReachableState(
     )
   }
 
-  return { state: { ...state, selection, restoreSelection, skippedIps: skipped }, warnings }
+  return {
+    state: { ...effective, selection, restoreSelection, skippedIps: skipped },
+    warnings
+  }
 }
 
 async function applyCandidate(
@@ -675,6 +729,34 @@ function mutationPayload(
   }
 }
 
+/**
+ * Drop verified addresses of a service from `resolvedIps`.
+ *
+ * Those addresses were resolved through the *previous* profile and may be a
+ * relay that only that profile returns. Keeping them after a manual profile
+ * switch would silently override the new profile's catalog answers until the
+ * next refresh.
+ */
+function withoutResolvedHostnames(
+  state: HostsState,
+  hostnames: string[]
+): Record<string, string[]> | undefined {
+  if (!state.resolvedIps || hostnames.length === 0) return state.resolvedIps
+  const drop = new Set(hostnames.map((hostname) => hostname.toLowerCase()))
+  const next: Record<string, string[]> = {}
+  for (const [hostname, ips] of Object.entries(state.resolvedIps)) {
+    if (!drop.has(hostname.toLowerCase())) next[hostname] = ips
+  }
+  return Object.keys(next).length > 0 ? next : undefined
+}
+
+function serviceHostnames(service: HostsService): string[] {
+  return [
+    ...(service.entries ?? []).map((entry) => entry.hostname),
+    ...(service.domains ?? []).map((domain) => domain.hostname)
+  ]
+}
+
 function normalizeServiceSelection(
   catalog: HostsCatalog,
   service: HostsService,
@@ -683,6 +765,9 @@ function normalizeServiceSelection(
   const wanted = typeof value === 'string' ? value : 'off'
   if (wanted === 'off') return 'off'
   if (service.kind === 'hosts') return wanted === 'hosts' ? 'hosts' : 'off'
+  if (wanted === AUTO_PROFILE && profilesWithAnswers(catalog, service).length > 0) {
+    return AUTO_PROFILE
+  }
   if (wanted === 'hosts') {
     return catalog.dnsProfiles[0]?.id ?? 'off'
   }
@@ -713,10 +798,15 @@ export async function setHostsServiceSelection(
     }
     const restoreSelection = { ...(state.restoreSelection ?? {}) }
     delete restoreSelection[serviceId]
+    const changedProfile =
+      service.kind === 'dns' && state.selection[serviceId] !== normalized
     const candidate: HostsState = {
       ...state,
       selection: { ...state.selection, [serviceId]: normalized },
-      restoreSelection
+      restoreSelection,
+      ...(changedProfile
+        ? { resolvedIps: withoutResolvedHostnames(state, serviceHostnames(service)) }
+        : {})
     }
     // A toggle must answer immediately: cached verdicts only, no probes. A
     // cold cache means "apply as is"; «Проверить адреса» filters later.
@@ -726,7 +816,9 @@ export async function setHostsServiceSelection(
         ? 'Напрямую'
         : normalized === 'off'
           ? 'выключен'
-          : getDnsProfileName(catalog, normalized)
+          : normalized === AUTO_PROFILE
+            ? 'Авто — профиль подберётся при проверке адресов'
+            : getDnsProfileName(catalog, normalized)
     return {
       result: operationResult(
         catalog,
@@ -742,19 +834,24 @@ export async function setHostsServiceSelection(
 export async function setHostsDnsForAll(profileId: string): Promise<HostsOperationResult> {
   const { result, changed } = await withStateLock(async () => {
     const { catalog } = getHostsCatalog()
-    const profile = catalog.dnsProfiles.find((item) => item.id === profileId)
+    const isAuto = profileId === AUTO_PROFILE
+    const profile = isAuto
+      ? { id: AUTO_PROFILE, name: 'Авто (подобрать)' }
+      : catalog.dnsProfiles.find((item) => item.id === profileId)
     if (!profile) throw new Error(`DNS-профиль ${profileId} не найден`)
 
     const content = readHostsRawStrict()
     const { state, recovery } = await loadEffectiveState(catalog, content)
     const selection: Record<string, HostsSelection> = { ...state.selection }
     const kept: string[] = []
+    const switched: string[] = []
     for (const service of catalog.services) {
       if (service.kind !== 'dns') continue
       const current = selection[service.id]
       if (!current || current === 'off') continue
       if (serviceHasAnswers(service, profile.id)) {
         selection[service.id] = profile.id
+        if (current !== profile.id) switched.push(...serviceHostnames(service))
       } else {
         kept.push(service.name)
       }
@@ -762,7 +859,10 @@ export async function setHostsDnsForAll(profileId: string): Promise<HostsOperati
     const candidate: HostsState = {
       ...state,
       defaultDnsProfile: profile.id,
-      selection
+      selection,
+      ...(switched.length > 0
+        ? { resolvedIps: withoutResolvedHostnames(state, switched) }
+        : {})
     }
     const outcome = await applyCandidate(catalog, candidate, { probe: 'cache', recovery })
     const keptNote =
@@ -941,18 +1041,53 @@ export async function reapplyHostsState(forceProbe = false): Promise<HostsOperat
  */
 function refreshTargets(catalog: HostsCatalog, state: HostsState): Map<string, string[]> {
   const targets = new Map<string, string[]>()
+  const add = (service: HostsService, selection: string | null): void => {
+    if (!selection) return
+    const entries = selectedEntries(service, selection)
+    // DoH-backed profiles are refreshed through their own endpoint (see
+    // `profileDohByHost`); profiles without one keep the generic resolver.
+    targets.set(service.id, entries.map((entry) => entry.hostname))
+  }
   for (const service of catalog.services) {
-    const selection = serviceSelection(service, state)
-    if (!selection) continue
-    targets.set(service.id, selectedEntries(service, selection).map((entry) => entry.hostname))
+    add(service, serviceSelection(catalog, service, state))
   }
   for (const [serviceId, selection] of Object.entries(state.restoreSelection ?? {})) {
-    if (!selection || selection === 'off') continue
+    if (!selection || selection === 'off' || selection === AUTO_PROFILE) continue
     const service = catalog.services.find((item) => item.id === serviceId)
-    if (!service) continue
-    targets.set(serviceId, selectedEntries(service, selection).map((entry) => entry.hostname))
+    if (!service || service.kind !== 'dns') continue
+    add({ ...service, id: serviceId }, selection)
   }
   return targets
+}
+
+/**
+ * hostname → DoH endpoint of the profile selected for its service.
+ *
+ * Only enabled DNS services whose profile carries a DoH endpoint are included;
+ * everything else keeps using the generic resolvers.
+ */
+export function profileDohByHost(
+  catalog: HostsCatalog,
+  state: HostsState
+): Record<string, string> {
+  const map: Record<string, string> = {}
+  const add = (service: HostsService): void => {
+    if (service.kind !== 'dns') return
+    const selection = serviceSelection(catalog, service, state)
+    if (!selection) return
+    const profile = catalog.dnsProfiles.find((item) => item.id === selection)
+    if (!profile?.doh) return
+    for (const entry of selectedEntries(service, selection)) {
+      if (!map[entry.hostname.toLowerCase()]) map[entry.hostname.toLowerCase()] = profile.doh
+    }
+  }
+  for (const service of catalog.services) add(service)
+  for (const [serviceId, selection] of Object.entries(state.restoreSelection ?? {})) {
+    if (!selection || selection === 'off' || selection === AUTO_PROFILE) continue
+    const service = catalog.services.find((item) => item.id === serviceId)
+    if (service) add({ ...service, id: serviceId })
+  }
+  return map
 }
 
 /**
@@ -986,6 +1121,8 @@ export interface RefreshMergeInput {
   snapshotSignature: string
   /** Verified addresses from this refresh only. */
   resolved: Record<string, string[]>
+  /** Fresh automatic profile picks (only applied while the service is auto). */
+  autoProfiles?: Record<string, string>
   /** Injected clock for tests. */
   now?: string
 }
@@ -1046,12 +1183,37 @@ export function mergeRefreshResult(input: RefreshMergeInput): RefreshMergeResult
 
   const skippedIps = (current.skippedIps ?? []).filter((ip) => !refreshed.has(ip.toLowerCase()))
 
+  const autoProfiles = { ...(current.autoProfiles ?? {}) }
+  const switchedAuto: string[] = []
+  for (const [serviceId, picked] of Object.entries(input.autoProfiles ?? {})) {
+    if (selection[serviceId] !== AUTO_PROFILE) continue
+    if ((current.autoProfiles?.[serviceId] ?? null) !== picked) switchedAuto.push(serviceId)
+    autoProfiles[serviceId] = picked
+  }
+  if (switchedAuto.length > 0) {
+    // Those addresses were verified through the previous pick; writing them
+    // while `autoProfiles` names another profile would silently undo the pick.
+    const drop = new Set(
+      switchedAuto.flatMap((serviceId) => {
+        const service = catalog.services.find((item) => item.id === serviceId)
+        return service ? serviceHostnames(service).map((name) => name.toLowerCase()) : []
+      })
+    )
+    for (const hostname of Object.keys(merged)) {
+      if (drop.has(hostname.toLowerCase())) delete merged[hostname]
+    }
+  }
+
   return {
     state: {
       ...current,
       selection,
       restoreSelection,
       skippedIps,
+      autoProfiles: Object.keys(autoProfiles).length > 0 ? autoProfiles : undefined,
+      autoCheckedAt: input.autoProfiles
+        ? (input.now ?? new Date().toISOString())
+        : current.autoCheckedAt,
       resolvedIps: merged,
       resolvedAt:
         refreshed.size > 0
@@ -1097,11 +1259,18 @@ export async function refreshHostsAddressesWith(
     )
     const targets = refreshTargets(catalog, state)
     const hostnames = [...new Set([...targets.values()].flat())]
-    if (hostnames.length === 0) {
-      throw new Error('Нет включённых сервисов — сначала включите хотя бы один')
+    const autoCount = Object.values(state.selection).filter(
+      (value) => value === AUTO_PROFILE
+    ).length
+    if (hostnames.length === 0 && autoCount === 0) {
+      throw new Error(
+        'Нет включённых сервисов, которым нужны живые адреса. ' +
+          'DNS-профили проверяются кнопкой «Проверить адреса».'
+      )
     }
     return {
       catalog,
+      state,
       recovery,
       hostnames,
       signature: hostsStateSignature(state)
@@ -1112,12 +1281,25 @@ export async function refreshHostsAddressesWith(
   refreshController?.abort()
   const controller = new AbortController()
   refreshController = controller
+  let autoPick: AutoPickResult = { autoProfiles: {}, changed: [], unresolved: [] }
   let result: ResolveResult
   try {
+    // `auto` services need a fresh profile pick: "Обновить адреса" must also
+    // work when only DNS services are enabled (no DoH hostnames to resolve).
+    autoPick = await pickAutoProfiles(snapshot.catalog, snapshot.state, (ips) =>
+      probeIps(ips, { force: true, signal: controller.signal })
+    )
+    // Resolve with the profile that just won, not the previous snapshot: the
+    // answers must belong to the profile the state will name after merging.
+    const pickedState: HostsState = {
+      ...snapshot.state,
+      autoProfiles: { ...(snapshot.state.autoProfiles ?? {}), ...autoPick.autoProfiles }
+    }
     const resolve = options.resolveHosts ?? resolveHosts
     result = await resolve(snapshot.hostnames, {
       signal: controller.signal,
-      deadlineMs: options.deadlineMs ?? REFRESH_DEADLINE_MS
+      deadlineMs: options.deadlineMs ?? REFRESH_DEADLINE_MS,
+      dohByHost: profileDohByHost(snapshot.catalog, pickedState)
     })
   } finally {
     if (refreshController === controller) refreshController = null
@@ -1131,7 +1313,7 @@ export async function refreshHostsAddressesWith(
   ]
 
   // 3) Merge under the lock. Nothing was verified → do not rewrite hosts.
-  if (result.stats.resolved === 0) {
+  if (result.stats.resolved === 0 && snapshot.hostnames.length > 0 && autoPick.changed.length === 0) {
     return withStateLock(async () => {
       const { catalog } = getHostsCatalog()
       const read = readHostsRawLenient()
@@ -1162,7 +1344,8 @@ export async function refreshHostsAddressesWith(
       catalog,
       current: state,
       snapshotSignature: snapshot.signature,
-      resolved: result.resolved
+      resolved: result.resolved,
+      autoProfiles: autoPick.autoProfiles
     })
     // Addresses were verified by TLS with the hostname as SNI — probing them
     // again over TCP would only add a second, weaker check.
@@ -1172,6 +1355,9 @@ export async function refreshHostsAddressesWith(
     })
 
     const parts = [...statsParts]
+    if (autoPick.changed.length > 0) {
+      parts.push(`авто-DNS подобрано сервисов: ${autoPick.changed.length}`)
+    }
     if (merge.revived.length > 0) parts.push(`включено обратно сервисов: ${merge.revived.length}`)
     if (merge.stale) parts.push('выбор сервисов изменился во время проверки — применены только актуальные')
     if (result.stats.timedOut) parts.push('проверка остановлена по таймауту')

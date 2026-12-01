@@ -16,6 +16,7 @@
 import { promises as dns } from 'node:dns'
 import { isIP } from 'node:net'
 import tls from 'node:tls'
+import { queryProfileDoh } from './hosts-doh'
 
 const DOH_TIMEOUT_MS = 3_500
 const TLS_TIMEOUT_MS = 3_500
@@ -77,6 +78,13 @@ export interface ResolveOptions {
   signal?: AbortSignal
   /** Test seam. */
   deps?: { resolveOne?: ResolveOneFn }
+  /**
+   * hostname → the DoH endpoint of the DNS profile the user chose for the
+   * service that owns that hostname. The profile's own answers are preferred
+   * over the generic resolvers: community profiles intentionally return
+   * different (relay) addresses.
+   */
+  dohByHost?: Record<string, string>
 }
 
 function isPublicIpv4(ip: string): boolean {
@@ -198,12 +206,20 @@ interface HostResult {
   sourceHits: Record<string, number>
 }
 
-async function resolveOne(hostname: string, signal?: AbortSignal): Promise<HostResult> {
+async function resolveOne(
+  hostname: string,
+  signal?: AbortSignal,
+  profileDoh?: string
+): Promise<HostResult> {
   const sourceHits: Record<string, number> = {}
   if (signal?.aborted) return { hostname, ips: [], sourceHits }
-  const [system, ...doh] = await Promise.all([
+  // A chosen profile is authoritative: its answers are what the managed block
+  // should contain. Generic resolvers are only used when no profile endpoint
+  // exists for this hostname (otherwise they would overwrite the profile).
+  const [system, profileAnswers, ...doh] = await Promise.all([
     fromSystem(hostname),
-    ...DOH_SOURCES.map((source) => fromDoh(source, hostname, signal))
+    profileDoh ? queryProfileDoh(profileDoh, hostname, signal) : Promise.resolve([]),
+    ...(profileDoh ? [] : DOH_SOURCES.map((source) => fromDoh(source, hostname, signal)))
   ])
 
   const candidates = new Set<string>()
@@ -213,10 +229,25 @@ async function resolveOne(hostname: string, signal?: AbortSignal): Promise<HostR
     for (const ip of valid) candidates.add(ip)
   }
 
-  add('system', system)
-  DOH_SOURCES.forEach((source, index) => add(source.id, doh[index] ?? []))
+  add('profile', profileAnswers)
+  // The profile is authoritative: its relay addresses are the whole point of
+  // choosing it. The system resolver is only a fallback for hostnames the
+  // profile has no usable answer for.
+  if (!profileDoh || candidates.size === 0) add('system', system)
+  if (profileDoh) {
+    // Keep the system answer in stats, but not as a candidate, when the profile
+    // returned something usable.
+    if (system.some(isPublicIpv4)) sourceHits.system = system.filter(isPublicIpv4).length
+  } else {
+    DOH_SOURCES.forEach((source, index) => add(source.id, doh[index] ?? []))
+  }
 
-  const list = [...candidates].slice(0, CANDIDATES_PER_HOST)
+  // Profile answers go first so they survive the candidate cap when a profile
+  // intentionally maps a hostname to its own relay.
+  const ordered = profileDoh
+    ? [...new Set([...profileAnswers.filter(isPublicIpv4), ...candidates])]
+    : [...candidates]
+  const list = ordered.slice(0, CANDIDATES_PER_HOST)
   if (list.length === 0 || signal?.aborted) return { hostname, ips: [], sourceHits }
 
   const probed = await Promise.all(
@@ -249,7 +280,8 @@ export async function resolveHosts(
 
   const deadline = Date.now() + (options.deadlineMs ?? 300_000)
   const signal = options.signal
-  const resolve = options.deps?.resolveOne ?? resolveOne
+  const resolve = options.deps?.resolveOne
+  const dohByHost = options.dohByHost ?? {}
   const resolved: Record<string, string[]> = {}
   const stats: ResolveStats = {
     checked: 0,
@@ -275,7 +307,9 @@ export async function resolveHosts(
       index += 1
       if (!current) return
 
-      const result = await resolve(current, signal)
+      const result = resolve
+        ? await resolve(current, signal)
+        : await resolveOne(current, signal, dohByHost[current])
       if (signal?.aborted) {
         stats.cancelled = true
         return

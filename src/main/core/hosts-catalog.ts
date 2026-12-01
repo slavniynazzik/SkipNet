@@ -17,6 +17,7 @@ import { dataDir, resourcesDir } from '../utils/dirs'
 import { devEnv } from '../utils/dev-env'
 import { fetchGithub } from '../utils/github'
 import { compareVersion } from '../../shared/version'
+import { validateDohUrl } from './hosts-doh'
 
 const CATALOG_FILE = 'hosts-catalog.json'
 const DOWNLOADED_FILE = 'hosts-catalog.json'
@@ -118,11 +119,29 @@ export function validateHostsCatalog(input: unknown): HostsCatalog {
     if (!SAFE_ID_RE.test(id)) throw new Error(`каталог: недопустимый id профиля ${id}`)
     if (profileIds.has(id)) throw new Error(`каталог: дубликат DNS-профиля ${id}`)
     profileIds.add(id)
-    return {
+    const profile: HostsDnsProfile = {
       id,
       name: asString(raw.name, `dnsProfiles[${index}].name`),
       order: asNumber(raw.order ?? index, `dnsProfiles[${index}].order`)
     }
+    if (raw.doh !== undefined) {
+      if (typeof raw.doh !== 'string' || validateDohUrl(raw.doh) !== null) {
+        throw new Error(
+          `каталог: dnsProfiles[${index}].doh должен быть публичным https-адресом`
+        )
+      }
+      profile.doh = raw.doh
+    }
+    if (raw.servers !== undefined) {
+      if (!Array.isArray(raw.servers)) {
+        throw new Error(`каталог: dnsProfiles[${index}].servers должен быть массивом IP`)
+      }
+      profile.servers = raw.servers.length === 0
+        ? []
+        : validateIps(raw.servers, `dnsProfiles[${index}].servers`)
+    }
+    if (typeof raw.note === 'string' && raw.note.trim()) profile.note = raw.note.trim()
+    return profile
   })
   dnsProfiles.sort((a, b) => a.order - b.order || a.name.localeCompare(b.name, 'ru'))
 
@@ -276,6 +295,29 @@ function assertRemoteOnlyUpdatesKnownHostnames(
   remote: HostsCatalog,
   bundled: HostsCatalog
 ): void {
+  // Profiles carry the DoH endpoint that the privileged main process calls.
+  // A downloaded catalog must not repoint or add one: only the bundled app
+  // update may introduce a new DNS host. Addresses/answers stay updatable.
+  const bundledProfiles = new Map(bundled.dnsProfiles.map((profile) => [profile.id, profile]))
+  for (const profile of remote.dnsProfiles) {
+    const base = bundledProfiles.get(profile.id)
+    if (!base) {
+      throw new Error(
+        `Каталог добавляет новый DNS-профиль ${profile.id}. Обновите приложение.`
+      )
+    }
+    if ((profile.doh ?? '') !== (base.doh ?? '')) {
+      throw new Error(
+        `Каталог меняет DoH-адрес профиля ${profile.id}. Обновите приложение.`
+      )
+    }
+  }
+  for (const profile of bundled.dnsProfiles) {
+    if (!remote.dnsProfiles.some((item) => item.id === profile.id)) {
+      throw new Error(`Каталог удаляет DNS-профиль ${profile.id}. Обновите приложение.`)
+    }
+  }
+
   const bundledById = new Map(bundled.services.map((service) => [service.id, service]))
   for (const service of remote.services) {
     const base = bundledById.get(service.id)

@@ -16,6 +16,7 @@ import {
   HOSTS_LEGACY_BLOCK_END,
   HOSTS_LEGACY_BLOCK_START
 } from '../../shared/hosts-markers'
+import { resolveServiceProfile } from './hosts-selection'
 
 // Re-exported under the historical names so every existing caller keeps a
 // stable import. The canonical strings live in `src/shared/hosts-markers.ts`,
@@ -71,14 +72,11 @@ function parsePair(line: string): { ip: string; hostnames: string[] } | null {
 }
 
 function normalizeSelection(
+  catalog: HostsCatalog,
   service: HostsService,
   state: HostsState
 ): string | null {
-  const value = state.selection[service.id]
-  if (!value || value === 'off') return null
-  if (service.kind === 'hosts') return value === 'hosts' ? 'hosts' : null
-  if (value === 'hosts') return state.defaultDnsProfile || null
-  return value
+  return resolveServiceProfile(catalog, service, state)
 }
 
 export interface SelectedHostsEntry {
@@ -134,7 +132,7 @@ export function renderManagedBlock(catalog: HostsCatalog, state: HostsState): Re
   let count = 0
 
   for (const service of catalog.services) {
-    const selection = normalizeSelection(service, state)
+    const selection = normalizeSelection(catalog, service, state)
     if (!selection) continue
 
     const serviceLines: string[] = []

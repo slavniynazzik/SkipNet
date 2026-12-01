@@ -187,9 +187,10 @@ describe('hosts DNS profile fallback (R21)', () => {
     expect(options[0]).toMatchObject({ id: 'off' })
   })
 
-  it('limits options to profiles with answers when any exist', () => {
+  it('limits options to usable profiles and offers auto first', () => {
     const service = dnsService({ cloudflare: ['1.1.1.1'] })
     expect(profileOptionsFor(service, PROFILES, 'cloudflare').map((p) => p.id)).toEqual([
+      'auto',
       'cloudflare'
     ])
   })

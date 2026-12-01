@@ -19,6 +19,12 @@ interface HostsDnsProfile {
   id: string
   name: string
   order: number
+  /** DoH endpoint (RFC 8484) used to fetch fresh answers for this profile. */
+  doh?: string
+  /** Plain-DNS servers for this profile, tried before/instead of DoH. */
+  servers?: string[]
+  /** Free-form note shown next to the profile in the UI. */
+  note?: string
 }
 
 interface HostsHostEntry {
@@ -52,15 +58,22 @@ interface HostsCatalog {
   services: HostsService[]
 }
 
-/** `off`, the pinned `hosts` mode, or a DNS profile id. */
-type HostsSelection = 'off' | 'hosts' | string
+/** `off`, the pinned `hosts` mode, an explicit DNS profile id, or `auto`. */
+type HostsSelection = 'off' | 'hosts' | 'auto' | string
 
 interface HostsState {
   version: 1
   catalogVersion: string
-  /** service id → mode/profile/off */
+  /** service id → mode/profile/off. `auto` lets SkipNet pick the profile. */
   selection: Record<string, HostsSelection>
   defaultDnsProfile: string
+  /**
+   * service id → profile that SkipNet picked for an `auto` selection. Recomputed
+   * by the reachability check; a manual profile choice overrides it.
+   */
+  autoProfiles?: Record<string, string>
+  /** ISO timestamp of the last automatic profile pick. */
+  autoCheckedAt?: string
   adobeBlock: boolean
   /**
    * Addresses that failed the reachability probe at the last apply. They stay

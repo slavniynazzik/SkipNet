@@ -62,6 +62,40 @@ TELEGRAM_HOSTS = [
     "zws4-1.web.telegram.org",
 ]
 
+# DoH endpoint and plain-DNS servers for the profiles SkipNet can query for
+# fresh answers. ZapretGUI's sqlite stores no addresses for its profiles, so
+# they are kept here next to the catalog import.
+PROFILE_ENDPOINTS = {
+    "zapret_dns": {"doh": "https://dns.zapret.moe/dns-query", "servers": []},
+    "xbox_dns": {
+        "doh": "https://xbox-dns.ru/dns-query",
+        "servers": ["111.88.96.50", "111.88.96.51"],
+    },
+    "comss_dns": {
+        "doh": "https://dns.comss.one/dns-query",
+        "servers": ["83.220.169.155", "212.109.195.93"],
+    },
+    "astracat": {
+        "doh": "https://dns.astracat.network/dns-query",
+        "servers": ["135.106.217.200", "135.106.197.22"],
+    },
+    "geohide": {
+        "doh": "https://geohide.ru/dns-query",
+        "servers": ["193.233.112.67", "193.233.112.68"],
+    },
+    "dns_ai": {"doh": "https://dns.dns-ai.ru/dns-query", "servers": []},
+    "malw_link": {
+        "doh": "https://dns.malw.link/dns-query",
+        "servers": ["179.254.166.171", "164.5.224.81"],
+    },
+}
+
+# Profiles that are not in the upstream sqlite yet. `scripts/refresh-dns-answers.mjs`
+# fills their answers after the import.
+EXTRA_PROFILES = [
+    {"id": "malw_link", "name": "Malw.link", "order": 8},
+]
+
 
 def ordered_unique(values):
     seen = set()
@@ -107,12 +141,18 @@ def main(source_path: str) -> int:
             "id": profile_id,
             "name": name,
             "order": order,
+            **PROFILE_ENDPOINTS.get(profile_id, {}),
         }
         for profile_id, name, order, enabled in cur.execute(
             "SELECT profile_id, name, sort_order, enabled FROM dns_profiles "
             "WHERE enabled = 1 ORDER BY sort_order, name"
         )
     ]
+    known_profiles = {profile["id"] for profile in profiles}
+    for extra in EXTRA_PROFILES:
+        if extra["id"] not in known_profiles:
+            profiles.append({**extra, **PROFILE_ENDPOINTS.get(extra["id"], {})})
+    profiles.sort(key=lambda profile: (profile["order"], profile["name"]))
 
     services = []
     # Materialise the outer query: reusing the same cursor for the nested

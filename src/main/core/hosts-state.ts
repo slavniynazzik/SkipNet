@@ -19,26 +19,24 @@ import {
   importLegacySelection,
   parseEditorBlock
 } from './hosts-render'
+import {
+  AUTO_PROFILE,
+  defaultProfileForService,
+  hasAnswers,
+  profilesWithAnswers
+} from './hosts-selection'
 
 const STATE_FILE = 'hosts-state.json'
 
 const HOSTNAME_RE =
   /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(?:\.(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?))*$/i
 
-function hasAnswers(service: HostsService, profileId: string): boolean {
-  return (service.domains ?? []).some((domain) => (domain.answers[profileId]?.length ?? 0) > 0)
-}
-
 export function hostsStatePath(): string {
   return path.join(dataDir(), STATE_FILE)
 }
 
 export function defaultHostsState(catalog: HostsCatalog): HostsState {
-  const profileIds = new Set(catalog.dnsProfiles.map((profile) => profile.id))
-  const defaultProfile =
-    (profileIds.has('geohide') && 'geohide') ||
-    catalog.dnsProfiles[0]?.id ||
-    ''
+  const defaultProfile = catalog.dnsProfiles.length > 0 ? AUTO_PROFILE : ''
 
   const selection: Record<string, HostsSelection> = {}
   for (const service of catalog.services) selection[service.id] = 'off'
@@ -64,7 +62,8 @@ export function normalizeHostsState(input: unknown, catalog: HostsCatalog): Host
   const raw = input as Partial<HostsState>
   const profileIds = new Set(catalog.dnsProfiles.map((profile) => profile.id))
   const defaultProfile =
-    typeof raw.defaultDnsProfile === 'string' && profileIds.has(raw.defaultDnsProfile)
+    raw.defaultDnsProfile === AUTO_PROFILE ||
+    (typeof raw.defaultDnsProfile === 'string' && profileIds.has(raw.defaultDnsProfile))
       ? raw.defaultDnsProfile
       : base.defaultDnsProfile
 
@@ -74,11 +73,15 @@ export function normalizeHostsState(input: unknown, catalog: HostsCatalog): Host
     if (service.kind === 'hosts') {
       selection[service.id] = value === 'hosts' ? 'hosts' : 'off'
     } else {
-      // A DNS service cannot use the pinned-address mode, and a profile that
-      // has no answers for this service would render an empty entry set.
+      // A DNS service cannot use the pinned-address mode. `auto` is kept as is:
+      // the picked profile lives in `autoProfiles` and is re-evaluated by the
+      // reachability check. A profile with no answers for this service would
+      // render an empty entry set, so it falls back to a usable one.
       const wasEnabled = typeof value === 'string' && value !== 'off'
       if (!wasEnabled) {
         selection[service.id] = 'off'
+      } else if (value === AUTO_PROFILE && profilesWithAnswers(catalog, service).length > 0) {
+        selection[service.id] = AUTO_PROFILE
       } else if (
         typeof value === 'string' &&
         profileIds.has(value) &&
@@ -86,13 +89,27 @@ export function normalizeHostsState(input: unknown, catalog: HostsCatalog): Host
       ) {
         selection[service.id] = value
       } else {
-        const fallback = [defaultProfile, ...catalog.dnsProfiles.map((p) => p.id)].find(
-          (profileId) =>
-            !!profileId &&
-            profileIds.has(profileId) &&
-            hasAnswers(service, profileId)
-        )
-        selection[service.id] = fallback ?? 'off'
+        selection[service.id] =
+          defaultProfileForService(catalog, service, defaultProfile) ?? 'off'
+      }
+    }
+  }
+
+  const autoProfiles: Record<string, string> = {}
+  if (
+    raw.autoProfiles &&
+    typeof raw.autoProfiles === 'object' &&
+    !Array.isArray(raw.autoProfiles)
+  ) {
+    for (const service of catalog.services) {
+      if (service.kind !== 'dns') continue
+      const picked = (raw.autoProfiles as Record<string, unknown>)[service.id]
+      if (
+        typeof picked === 'string' &&
+        profileIds.has(picked) &&
+        hasAnswers(service, picked)
+      ) {
+        autoProfiles[service.id] = picked
       }
     }
   }
@@ -103,7 +120,7 @@ export function normalizeHostsState(input: unknown, catalog: HostsCatalog): Host
           raw.skippedIps
             .filter((value): value is string => typeof value === 'string')
             .map((value) => value.trim())
-            .filter((value) => value.length > 0 && isIP(value) !== 0)
+            .filter((value) => value.length > 0 && isIP(value) === 4)
         )
       ]
     : []
@@ -139,7 +156,7 @@ export function normalizeHostsState(input: unknown, catalog: HostsCatalog): Host
       if (typeof value !== 'string' || value === 'off') continue
       if (service.kind === 'hosts') {
         if (value === 'hosts') restoreSelection[service.id] = 'hosts'
-      } else if (profileIds.has(value)) {
+      } else if (value === AUTO_PROFILE || profileIds.has(value)) {
         restoreSelection[service.id] = value
       }
     }
@@ -150,6 +167,9 @@ export function normalizeHostsState(input: unknown, catalog: HostsCatalog): Host
     catalogVersion: catalog.meta.version,
     selection,
     defaultDnsProfile: defaultProfile,
+    autoProfiles: Object.keys(autoProfiles).length > 0 ? autoProfiles : undefined,
+    autoCheckedAt:
+      typeof raw.autoCheckedAt === 'string' ? raw.autoCheckedAt : undefined,
     adobeBlock: raw.adobeBlock === true,
     skippedIps,
     resolvedIps,

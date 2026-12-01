@@ -67,11 +67,11 @@ afterEach(() => {
 })
 
 describe('defaultHostsState', () => {
-  it('starts every service off and selects the geohide profile', () => {
+  it('starts every service off and selects the automatic profile', () => {
     const state = defaultHostsState(catalog())
 
     expect(state.selection).toEqual({ discord: 'off', telegram: 'off', 'alt-only': 'off' })
-    expect(state.defaultDnsProfile).toBe('geohide')
+    expect(state.defaultDnsProfile).toBe('auto')
     expect(state.version).toBe(1)
     expect(state.catalogVersion).toBe('cat-7')
     expect(state.adobeBlock).toBe(false)
@@ -130,7 +130,7 @@ describe('normalizeHostsState', () => {
     ).toBe('alt')
     expect(
       normalizeHostsState({ defaultDnsProfile: 'ghost' }, catalog()).defaultDnsProfile
-    ).toBe('geohide')
+    ).toBe('auto')
   })
 
   it.each([null, undefined, 42, 'string'])(
@@ -154,7 +154,7 @@ describe('normalizeHostsState', () => {
       catalog()
     )
 
-    expect(state.skippedIps).toEqual(['1.2.3.4', '5.6.7.8', '::1'])
+    expect(state.skippedIps).toEqual(['1.2.3.4', '5.6.7.8'])
   })
 
   it('normalizes resolvedIps: IPv4 only, lowercase keys, dedupe and a cap of four', () => {

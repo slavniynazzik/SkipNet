@@ -256,6 +256,9 @@ const Hosts: React.FC = () => {
   const autoDisabledCount = state?.restoreSelection
     ? Object.keys(state.restoreSelection).length
     : 0
+  const autoCount = state
+    ? Object.values(state.selection).filter((value) => value === 'auto').length
+    : 0
   // C4: the state file was corrupt and was rebuilt from the managed block.
   // `readWarning` is the softer case (file unreadable this time, saved
   // settings are shown) and must stay visible instead of silently reverting.
@@ -296,6 +299,7 @@ const Hosts: React.FC = () => {
                     ? ` · живые адреса: ${resolvedHostnames} ${pluralRu(resolvedHostnames, ['домен', 'домена', 'доменов'])} (${formatWhen(resolvedAt)})`
                     : ''}
                   {skippedCount > 0 ? ` · пропущено адресов: ${skippedCount}` : ''}
+                  {autoCount > 0 ? ` · авто-DNS: ${autoCount}` : ''}
                 </div>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -316,7 +320,7 @@ const Hosts: React.FC = () => {
                   variant="outline"
                   onClick={() => { void runAction('recheck', () => hostsApply(true)) }}
                   disabled={uiBusy}
-                  title="Проверить доступность адресов и переписать hosts без недоступных IP"
+                  title="Проверить доступность адресов, подобрать DNS для режима «Авто» и переписать hosts без недоступных IP"
                 >
                   {busyAction === 'recheck'
                     ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -364,6 +368,7 @@ const Hosts: React.FC = () => {
                   'outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke'
                 )}
               >
+                <option value="auto">Авто (подобрать)</option>
                 {profiles.map((profile) => (
                   <option key={profile.id} value={profile.id}>
                     {profile.name}
@@ -612,6 +617,7 @@ const Hosts: React.FC = () => {
                         selection={state?.selection[service.id]}
                         profiles={profiles}
                         defaultDnsProfile={state?.defaultDnsProfile}
+                        autoProfile={state?.autoProfiles?.[service.id]}
                         busy={busyService === service.id}
                         disabled={controlsLocked || busyService === service.id}
                         onSetService={setService}

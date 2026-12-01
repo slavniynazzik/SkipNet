@@ -4,13 +4,15 @@ import { Switch } from '@renderer/components/ui/switch'
 import HostsServiceIcon from '@renderer/components/hosts-service-icon'
 import { cn } from '@renderer/lib/utils'
 import { pluralRu } from '@renderer/lib/plural'
-import { defaultProfileFor, profileOptionsFor } from '@renderer/lib/hosts-profile'
+import { defaultProfileFor, profileOptionsFor, AUTO_PROFILE_ID } from '@renderer/lib/hosts-profile'
 
 interface Props {
   service: HostsService
   selection: HostsSelection | undefined
   profiles: HostsDnsProfile[]
   defaultDnsProfile: string | undefined
+  /** Profile SkipNet picked for an `auto` selection, if it already checked. */
+  autoProfile?: string
   busy: boolean
   disabled: boolean
   onSetService: (service: HostsService, value: HostsSelection) => void
@@ -43,21 +45,30 @@ const HostsServiceCard = memo(function HostsServiceCard({
   selection,
   profiles,
   defaultDnsProfile,
+  autoProfile,
   busy,
   disabled,
   onSetService
 }: Props) {
   const on = isEnabled(selection)
+  const isAuto = selection === AUTO_PROFILE_ID
   const currentProfile =
     service.kind === 'dns'
-      ? on && typeof selection === 'string' && selection !== 'hosts'
-        ? selection
-        : defaultProfileFor(service, profiles, defaultDnsProfile)
+      ? isAuto
+        ? AUTO_PROFILE_ID
+        : on && typeof selection === 'string' && selection !== 'hosts'
+          ? selection
+          : defaultProfileFor(service, profiles, defaultDnsProfile)
       : 'hosts'
   // The current value is always part of the list (stored profile without
   // answers, or 'off'), otherwise the browser would display the first option
   // instead of the real selection (R21).
   const profileOptions = profileOptionsFor(service, profiles, currentProfile)
+  const shownProfile = isAuto
+    ? autoProfile
+      ? `Авто · ${profileName(profiles, autoProfile)}`
+      : 'Авто · подберётся при проверке'
+    : profileName(profiles, currentProfile)
 
   return (
     <div
@@ -77,7 +88,7 @@ const HostsServiceCard = memo(function HostsServiceCard({
         </div>
         <div className="text-[11px] text-muted-foreground">
           {domainCount(service)} {pluralRu(domainCount(service), ['домен', 'домена', 'доменов'])}
-          {on && service.kind === 'dns' ? ` · ${profileName(profiles, currentProfile)}` : ''}
+          {on && service.kind === 'dns' ? ` · ${shownProfile}` : ''}
         </div>
         {service.kind === 'dns' ? (
           <select
