@@ -1,17 +1,20 @@
 import { spawn, spawnSync, ChildProcess } from 'child_process'
 import { randomUUID } from 'crypto'
-import { existsSync, readdirSync, readFileSync, mkdirSync, rmSync, writeFileSync, renameSync } from 'fs'
+import { existsSync, readdirSync, readFileSync, mkdirSync, rmSync, writeFileSync, copyFileSync } from 'fs'
 import path from 'path'
 import AdmZip from 'adm-zip'
 import { zapretBundleDir } from '../utils/dirs'
 import { sysBin } from '../utils/sys-bin'
+import { renameWithRetry } from '../utils/fs-retry'
 import { hasReplacementChar, sameServiceImagePath } from '../utils/service-path'
+import { ZAPRET_CORE_IMAGES, hasZapret2Lua, isZapretCoreImage } from './zapret-core'
+import { applyYoutubeWsToBundle, getYoutubeWsSettings } from './zapret-youtube-ws'
 import {
   enumerateOwnedProcessIdentities,
   isProcessAlive,
   killOwnedComponent
 } from './process-kill'
-import { parseTasklistCsv, trackProcess, untrackProcess } from './process-ownership'
+import { hasParentSegment, parseTasklistCsv, trackProcess, untrackProcess } from './process-ownership'
 import { isWindowsServiceRunning } from './zapret-diagnostics'
 import { getAppConfig } from '../config'
 import { broadcast } from '../utils/broadcast'
@@ -29,6 +32,52 @@ export interface StrategyDescriptor {
   file: string
   title: string
   description: string
+}
+
+/**
+ * User-owned files that a bundle update must never wipe.
+ *
+ * The updater swaps the whole `resources/zapret` tree, so without this list a
+ * 2.0.0 install would reset the user's IPSet ranges, host exceptions, fake
+ * selection and the YouTube WS / game-filter toggles to upstream defaults.
+ * Paths are relative to the bundle root.
+ */
+const PRESERVED_BUNDLE_FILES = [
+  'lists/ipset-all.txt',
+  'lists/ipset-all.txt.backup',
+  'lists/ipset-exclude-user.txt',
+  'lists/list-general-user.txt',
+  'lists/list-exclude-user.txt',
+  'utils/game_filter.enabled',
+  'utils/youtube_ws.enabled',
+  'utils/check_updates.enabled',
+  'bin/ACTIVE_DISCORD_UDP.bin',
+  'bin/ACTIVE_GAME_UDP.bin'
+] as const
+
+/** Files worth keeping when the new archive no longer ships them. */
+const PRESERVED_IF_MISSING = ['LICENSE.txt'] as const
+
+/**
+ * Copy the previous bundle's user files into the freshly extracted staging
+ * directory. The new archive's versions are overwritten on purpose: these are
+ * the user's choices, not upstream payload.
+ */
+function preserveBundleUserData(previousDir: string, stagingDir: string): string[] {
+  if (!existsSync(previousDir)) return []
+  const preserved: string[] = []
+  const copy = (relative: string, overwrite: boolean): void => {
+    const source = path.join(previousDir, ...relative.split('/'))
+    const destination = path.join(stagingDir, ...relative.split('/'))
+    if (!existsSync(source)) return
+    if (!overwrite && existsSync(destination)) return
+    mkdirSync(path.dirname(destination), { recursive: true })
+    copyFileSync(source, destination)
+    preserved.push(relative)
+  }
+  for (const relative of PRESERVED_BUNDLE_FILES) copy(relative, true)
+  for (const relative of PRESERVED_IF_MISSING) copy(relative, false)
+  return preserved
 }
 
 let child: ChildProcess | null = null
@@ -81,41 +130,28 @@ export function listStrategies(): StrategyDescriptor[] {
   return out.sort((a, b) => a.title.localeCompare(b.title))
 }
 
-export async function installZapretArchive(
+export function installZapretArchive(
+  zipBytes: Uint8Array
+): Promise<{ strategies: number; installedVersion?: string }> {
+  // Hold the operation lock for the whole install: a Start/Stop IPC landing
+  // while `resources/zapret` is renamed away would otherwise fail or spawn
+  // from a half-written tree. The impl calls `stopZapretImpl` directly so it
+  // does not re-enter this (non-reentrant) lock.
+  return withLock(async () => {
+    await preemptStrategyTest()
+    return installZapretArchiveImpl(zipBytes)
+  })
+}
+
+async function installZapretArchiveImpl(
   zipBytes: Uint8Array
 ): Promise<{ strategies: number; installedVersion?: string }> {
   if (!zipBytes || zipBytes.length === 0) {
     throw new Error('Пустой архив')
   }
 
-  // Stop a running winws.exe before touching the bundle directory; locked
-  // files on Windows would otherwise make rmSync fail with EBUSY. The tracked
-  // status can be stale (orphan winws.exe from a crashed session), so also
-  // probe the process table.
-  if (
-    status.state === 'running' ||
-    status.state === 'starting' ||
-    (await isWinwsRunning())
-  ) {
-    try { await stopZapret() } catch { /* best-effort */ }
-  }
-  // `stopZapret` already kills winws.exe, but an orphan that appeared between
-  // the probe above and the kill would keep both the .exe and the WinDivert
-  // .sys locked. One more synchronous kill makes the sc delete safe.
-  if (await isWinwsRunning()) {
-    try { await killWinws() } catch { /* best-effort */ }
-  }
-
-  if (process.platform === 'win32') {
-    for (const name of WINDIVERT_SERVICE_NAMES) {
-      try { spawnSync(sysBin('sc.exe'), ['stop', name], { windowsHide: true, timeout: 3000 }) } catch { /* noop */ }
-      try { spawnSync(sysBin('sc.exe'), ['delete', name], { windowsHide: true, timeout: 3000 }) } catch { /* noop */ }
-    }
-    detectedWinDivertSvc = null
-    // Give the SCM a beat to actually release the .sys file handle.
-    await new Promise((r) => setTimeout(r, 400))
-  }
-
+  // Validate the archive *before* touching the running bypass: a corrupt or
+  // incomplete archive must not tear down a working WinDivert setup.
   let zip: AdmZip
   try {
     zip = new AdmZip(Buffer.from(zipBytes))
@@ -138,16 +174,78 @@ export async function installZapretArchive(
     ? generalPath.slice(0, generalPath.lastIndexOf('/') + 1)
     : ''
 
-  const expectedBin = `${rootPrefix}bin/winws.exe`
-  const hasBin = entries.some(
-    (e) => !e.isDirectory && normalize(e.entryName).toLowerCase() === expectedBin.toLowerCase()
+  const entryNames = new Set(
+    entries.filter((e) => !e.isDirectory).map((e) => normalize(e.entryName).toLowerCase())
+  )
+  const hasBin = ZAPRET_CORE_IMAGES.some((image) =>
+    entryNames.has(`${rootPrefix}bin/${image}`.toLowerCase())
   )
   if (!hasBin) {
-    throw new Error('Архив повреждён или неполный: не найден bin/winws.exe')
+    throw new Error('Архив повреждён или неполный: не найден bin/winws.exe или bin/winws2.exe')
+  }
+  const hasWinws2 = entryNames.has(`${rootPrefix}bin/winws2.exe`.toLowerCase())
+  if (hasWinws2) {
+    const hasLua = ['blobs.lua', 'zapret-lib.lua', 'zapret-antidpi.lua'].every((name) =>
+      entryNames.has(`${rootPrefix}lua/${name}`.toLowerCase())
+    )
+    if (!hasLua) {
+      throw new Error(
+        'Архив zapret2 повреждён: отсутствуют Lua-скрипты lua/blobs.lua, lua/zapret-lib.lua и lua/zapret-antidpi.lua'
+      )
+    }
   }
 
   const dest = zapretBundleDir()
   const resourcesRoot = path.dirname(dest)
+
+  // Sweep leftovers from an earlier update whose cleanup was blocked by an AV
+  // handle. Only our own uniquely-named sibling directories are touched.
+  try {
+    for (const name of readdirSync(resourcesRoot)) {
+      if (/^zapret\.(staging|previous)-/i.test(name)) {
+        try {
+          rmSync(path.join(resourcesRoot, name), { recursive: true, force: true })
+        } catch {
+          /* locked by AV — leave it for the next run */
+        }
+      }
+    }
+  } catch {
+    /* resources unreadable — continue, the swap will surface a real error */
+  }
+
+  // Stop a running core before touching the bundle directory; locked files on
+  // Windows would otherwise make the swap fail with EBUSY. The tracked status
+  // can be stale (orphan from a crashed session), so also probe the table.
+  if (
+    status.state === 'running' ||
+    status.state === 'starting' ||
+    (await isWinwsRunning())
+  ) {
+    try { await stopZapretImpl() } catch { /* best-effort */ }
+  }
+  // An orphan that appeared between the probe above and the kill would keep
+  // both the .exe and the WinDivert .sys locked. One more kill makes the
+  // sc delete safe.
+  if (await isWinwsRunning()) {
+    try { await killWinws() } catch { /* best-effort */ }
+  }
+
+  if (process.platform === 'win32') {
+    for (const name of WINDIVERT_SERVICE_NAMES) {
+      try { spawnSync(sysBin('sc.exe'), ['stop', name], { windowsHide: true, timeout: 3000 }) } catch { /* noop */ }
+    }
+    // `sc stop` is asynchronous; wait (bounded) for STOPPED before deleting so
+    // the driver image is actually released.
+    await waitForServicesStopped(WINDIVERT_SERVICE_NAMES)
+    for (const name of WINDIVERT_SERVICE_NAMES) {
+      try { spawnSync(sysBin('sc.exe'), ['delete', name], { windowsHide: true, timeout: 3000 }) } catch { /* noop */ }
+    }
+    detectedWinDivertSvc = null
+    // Give the SCM a beat to actually release the .sys file handle.
+    await new Promise((r) => setTimeout(r, 400))
+  }
+
   // Extract into a sibling staging directory and only swap it into place once
   // every file is written. The previous bundle must survive a failed extract
   // (disk full, AV lock, corrupt entry) — deleting it first leaves Zapret
@@ -158,6 +256,7 @@ export async function installZapretArchive(
   mkdirSync(staging, { recursive: true })
 
   let written = 0
+  let preserved: string[] = []
   try {
     for (const e of entries) {
       if (e.isDirectory) continue
@@ -166,11 +265,32 @@ export async function installZapretArchive(
       const rel = name.slice(rootPrefix.length)
       if (!rel) continue
       // Defensive: refuse path-traversal entries.
-      if (rel.includes('..')) continue
+      if (hasParentSegment(rel)) continue
       const out = path.join(staging, rel)
       mkdirSync(path.dirname(out), { recursive: true })
       writeFileSync(out, e.getData())
       written++
+    }
+
+    // Keep the user's lists, fake selection and toggles across the swap.
+    preserved = preserveBundleUserData(dest, staging)
+
+    // zapret2 loads Lua from `lua/`; without it the first Start would fail.
+    if (hasWinws2 && !hasZapret2Lua(staging)) {
+      throw new Error(
+        'Архив zapret2 повреждён: отсутствуют Lua-скрипты lua/blobs.lua, lua/zapret-lib.lua и lua/zapret-antidpi.lua'
+      )
+    }
+
+    // The archive ships `check_updates.enabled`; restore the user's choice
+    // even when the previous bundle had the file removed.
+    try {
+      const cfg = await getAppConfig()
+      if (cfg.zapret?.checkUpdates === false) {
+        rmSync(path.join(staging, 'utils', 'check_updates.enabled'), { force: true })
+      }
+    } catch {
+      /* config unavailable — keep the archive default */
     }
 
     const startWrapperRe = /start\s+"zapret:\s*%~n0"\s+\/min\s+/gi
@@ -179,6 +299,10 @@ export async function installZapretArchive(
       const full = path.join(staging, f)
       try {
         const before = readFileSync(full, 'utf-8')
+        // Node replaces invalid bytes with U+FFFD instead of throwing, so a
+        // non-UTF-8 .bat would be silently corrupted by the rewrite. Skip it:
+        // upstream ships chcp 65001, and a fork's encoding is not ours to fix.
+        if (before.includes('\uFFFD')) continue
         const after = before.replace(startWrapperRe, '')
         if (after !== before) writeFileSync(full, after, 'utf-8')
       } catch { /* best-effort patch — bad encoding etc. */ }
@@ -194,7 +318,7 @@ export async function installZapretArchive(
   const hadPrevious = existsSync(dest)
   if (hadPrevious) {
     try {
-      renameSync(dest, previous)
+      await renameWithRetry(dest, previous)
     } catch (e) {
       try { rmSync(staging, { recursive: true, force: true }) } catch { /* noop */ }
       throw new Error(
@@ -203,11 +327,11 @@ export async function installZapretArchive(
     }
   }
   try {
-    renameSync(staging, dest)
+    await renameWithRetry(staging, dest)
   } catch (e) {
     // Roll the old bundle back so the app keeps working.
     if (hadPrevious) {
-      try { renameSync(previous, dest) } catch { /* noop */ }
+      try { await renameWithRetry(previous, dest) } catch { /* noop */ }
     }
     try { rmSync(staging, { recursive: true, force: true }) } catch { /* noop */ }
     throw new Error(
@@ -227,7 +351,7 @@ export async function installZapretArchive(
   } catch (e) {
     try { rmSync(dest, { recursive: true, force: true }) } catch { /* noop */ }
     if (hadPrevious) {
-      try { renameSync(previous, dest) } catch { /* noop */ }
+      try { await renameWithRetry(previous, dest) } catch { /* noop */ }
     }
     if (previousManifest) {
       try { writeManifestEntries(resourcesRoot, previousManifest) } catch { /* noop */ }
@@ -256,6 +380,7 @@ export async function installZapretArchive(
   log(
     'info',
     `Zapret bundle installed: ${written} files, ${list.length} strategies` +
+      (preserved.length ? `, preserved ${preserved.length} user files` : '') +
       (installedVersion ? `, version ${installedVersion}` : '')
   )
   return { strategies: list.length, installedVersion }
@@ -322,20 +447,21 @@ export function stopZapret(): Promise<void> {
   })
 }
 
-/** Kill any orphan `winws.exe` instances we own (never by image name alone). */
+/** Kill any orphan Zapret core (`winws.exe`/`winws2.exe`) we own. */
 export function killWinws(): Promise<void> {
-  return killOwnedComponent('zapret', ['winws.exe']).then((pids) => {
-    if (pids.length > 0) log('info', `stopped winws.exe (pids: ${pids.join(', ')})`)
+  return killOwnedComponent('zapret', [...ZAPRET_CORE_IMAGES]).then((pids) => {
+    if (pids.length > 0) log('info', `stopped zapret core (pids: ${pids.join(', ')})`)
   })
 }
 
 /**
- * Find the PID of a winws.exe running from our resources tree and remember it,
- * so the health loop can probe that exact process instead of the process table.
+ * Find the PID of a Zapret core running from our resources tree and remember
+ * it, so the health loop can probe that exact process instead of the process
+ * table.
  */
 async function adoptOwnedWinwsPid(): Promise<number | null> {
   try {
-    const owned = await enumerateOwnedProcessIdentities(['winws.exe'])
+    const owned = await enumerateOwnedProcessIdentities([...ZAPRET_CORE_IMAGES])
     for (const entry of owned) {
       // Record the real creation time (not the adoption moment) so R-12 can
       // prove this PID is still the same process when a stop arrives.
@@ -353,7 +479,14 @@ async function adoptOwnedWinwsPid(): Promise<number | null> {
  * The first match is remembered in `detectedWinDivertSvc` to save on
  * repeated `sc query` calls during status checks.
  */
-const WINDIVERT_SERVICE_NAMES = ['WinDivert', 'windivert', 'WinDivert64', 'windivert64'] as const
+const WINDIVERT_SERVICE_NAMES = [
+  'WinDivert',
+  'windivert',
+  'WinDivert64',
+  'windivert64',
+  'WinDivert14',
+  'windivert14'
+] as const
 let detectedWinDivertSvc: string | null = null
 
 interface ScQueryResult {
@@ -389,6 +522,50 @@ function scQueryOne(name: string): ScQueryResult {
     exists: true,
     state,
     binaryPath: pathMatch?.[1].trim() ?? null
+  }
+}
+
+/** Lightweight `sc query` state probe used while waiting for STOPPED. */
+function scServiceState(name: string): ScQueryResult['state'] {
+  const q = spawnSync(sysBin('sc.exe'), ['query', name], {
+    windowsHide: true,
+    timeout: 2000,
+    encoding: 'utf8'
+  })
+  if (q.status !== 0 || !q.stdout) return 'unknown'
+  const raw = (
+    q.stdout.match(/STATE\s*:\s*\d+\s+(\w+)/i)?.[1] ??
+    q.stdout.match(/:\s*\d+\s+([A-Z_]+)\s*$/im)?.[1] ??
+    ''
+  ).toLowerCase()
+  return raw === 'running'
+    ? 'running'
+    : raw === 'stopped'
+      ? 'stopped'
+      : raw === 'start_pending'
+        ? 'start_pending'
+        : raw === 'stop_pending'
+          ? 'stop_pending'
+          : 'unknown'
+}
+
+/**
+ * `sc stop` returns before the driver is actually unloaded. Poll (bounded)
+ * until every service is STOPPED/absent so a following `sc delete` and the
+ * directory swap do not race a mapped `WinDivert*.sys`.
+ */
+async function waitForServicesStopped(
+  names: readonly string[],
+  timeoutMs = 2_000
+): Promise<void> {
+  const deadline = Date.now() + timeoutMs
+  for (;;) {
+    const pending = names.some((name) => {
+      const state = scServiceState(name)
+      return state === 'running' || state === 'start_pending' || state === 'stop_pending'
+    })
+    if (!pending || Date.now() >= deadline) return
+    await new Promise((r) => setTimeout(r, 100))
   }
 }
 
@@ -483,27 +660,25 @@ export function ensureWinDivertReady(): void {
 }
 
 /**
- * Is winws.exe running?
+ * Is a Zapret core running?
  *
  * - with `pid`: liveness of that exact tracked PID (C7) — no image lookup;
- * - without: process-table probe over the `winws.exe` image name. This is used
- *   for orphan detection only; it never authorises a kill (a kill enumerates
- *   paths and checks ownership instead).
+ * - without: process-table probe over both `winws.exe` (1.x) and `winws2.exe`
+ *   (2.x). This is used for orphan detection only; it never authorises a kill
+ *   (a kill enumerates paths and checks ownership instead).
  */
 export function isWinwsRunning(pid?: number): Promise<boolean> {
   if (pid) return isProcessAlive(pid)
   return new Promise((resolve) => {
     const p = spawn(
       sysBin('tasklist.exe'),
-      ['/FI', 'IMAGENAME eq winws.exe', '/FO', 'CSV', '/NH'],
+      ['/FO', 'CSV', '/NH'],
       { windowsHide: true }
     )
     let out = ''
     p.stdout?.on('data', (b) => { out += b.toString() })
     p.on('exit', () =>
-      resolve(
-        parseTasklistCsv(out).some((entry) => entry.imageName.toLowerCase() === 'winws.exe')
-      )
+      resolve(parseTasklistCsv(out).some((entry) => isZapretCoreImage(entry.imageName)))
     )
     p.on('error', () => resolve(false))
   })
@@ -607,6 +782,14 @@ async function startZapretImpl(): Promise<void> {
     log('warn', `game filter file not written: ${e instanceof Error ? e.message : String(e)}`)
   }
 
+  // Flowseal 2.0+ reads `utils/youtube_ws.enabled` through service.bat. Write
+  // the user's choice before the strategy starts; no-op on 1.x bundles.
+  try {
+    applyYoutubeWsToBundle(getYoutubeWsSettings(z))
+  } catch (e) {
+    log('warn', `youtube ws file not written: ${e instanceof Error ? e.message : String(e)}`)
+  }
+
   // Only kill stale winws.exe if one actually exists — saves ~150ms at
   // autostart on a fresh boot when there's nothing to clean up. WinDivert
   // is loaded on first .bat run, so we want the spawn ASAP.
@@ -669,7 +852,7 @@ async function startZapretImpl(): Promise<void> {
       setStatus({
         state: code === 0 || signal === 'SIGTERM' ? 'stopped' : 'error',
         pid: undefined,
-        lastError: code && code !== 0 ? `winws.exe exited with code ${code}` : undefined
+        lastError: code && code !== 0 ? `Zapret core exited with code ${code}` : undefined
       })
     }
   })
@@ -683,7 +866,7 @@ async function startZapretImpl(): Promise<void> {
     if (!child) return   // cmd already died — exit handler will set error
 
     if (winwsHealth === 'failed') {
-      log('error', `winws.exe reported a fatal error: ${winwsLastError ?? '(no detail)'}`)
+      log('error', `Zapret core reported a fatal error: ${winwsLastError ?? '(no detail)'}`)
       // Tear the child down before reporting: if it were left alive the next
       // start would see `child !== null` and silently do nothing. Clearing the
       // suppression flag afterwards is safe because `child` is already null,
@@ -710,7 +893,7 @@ async function startZapretImpl(): Promise<void> {
         : await isWinwsRunning()
       if (alive) {
         setStatus({ state: 'running', pid: trackedWinwsPid ?? child.pid })
-        log('info', `winws.exe is capturing (${Date.now() - (status.startedAt ?? Date.now())}ms)`)
+        log('info', `Zapret core is capturing (${Date.now() - (status.startedAt ?? Date.now())}ms)`)
         return
       }
     }
@@ -721,7 +904,7 @@ async function startZapretImpl(): Promise<void> {
   if (child && (trackedWinwsPid ? await isWinwsRunning(trackedWinwsPid) : await isWinwsRunning())) {
     const pid = trackedWinwsPid ?? (await adoptOwnedWinwsPid()) ?? child.pid
     setStatus({ state: 'running', pid })
-    log('warn', 'winws.exe is up but no health signal seen in 7s — assuming OK')
+    log('warn', 'Zapret core is up but no health signal seen in 7s — assuming OK')
     return
   }
 
@@ -733,9 +916,9 @@ async function startZapretImpl(): Promise<void> {
   exitStatusSuppressed = false
   setStatus({
     state: 'error',
-    lastError: 'winws.exe не запустился за 7с — запустите приложение от администратора'
+    lastError: 'Ядро Zapret не запустилось за 7с — запустите приложение от администратора'
   })
-  log('error', 'winws.exe did not appear — check admin rights / antivirus')
+  log('error', 'Zapret core did not appear — check admin rights / antivirus')
 }
 
 async function stopZapretImpl(): Promise<void> {

@@ -131,6 +131,10 @@ const ZAPRET_FIELDS: Record<string, FieldSpec> = {
     patternMessage: 'ожидался диапазон портов, например 1024-65535'
   },
   ipsetMode: { kind: 'enum', values: ['none', 'loaded', 'any'] },
+  youtubeWsMode: {
+    kind: 'enum',
+    values: ['disabled', 'ws-fake', 'ws-disorder', 'ws-disorder2']
+  },
   checkUpdates: { kind: 'boolean' },
   installedVersion: { kind: 'string', maxLength: 128 },
   dismissedUpdateTag: { kind: 'string', maxLength: 128 }

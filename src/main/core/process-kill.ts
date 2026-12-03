@@ -11,6 +11,7 @@ import { execFile, spawnSync } from 'node:child_process'
 import path from 'node:path'
 import { tgwsBinaryPath, zapretBundleDir } from '../utils/dirs'
 import { sysBin } from '../utils/sys-bin'
+import { ZAPRET_CORE_IMAGES } from './zapret-core'
 import {
   isOwnedImagePath,
   isTrackedProcessMatch,
@@ -356,7 +357,7 @@ export async function killOwnedComponent(
  * called from `before-quit`/`process.on('exit')`.
  */
 export function killAllOwnedSync(
-  imageNames: readonly string[] = ['winws.exe', 'TgWsProxy_windows.exe'],
+  imageNames: readonly string[] = [...ZAPRET_CORE_IMAGES, 'TgWsProxy_windows.exe'],
   roots: readonly string[] = ownedProcessRoots()
 ): number[] {
   const trackedKilled = killTrackedProcessesSync()

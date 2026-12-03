@@ -110,6 +110,9 @@ interface ZapretConfig {
   gameFilterTcpRange?: string      // e.g. '1024-65535' or '1024-1934,1936-65535'
   gameFilterUdpRange?: string
   ipsetMode?: 'none' | 'loaded' | 'any'
+  // Flowseal 2.0+ "YouTube WS" mode (utils/youtube_ws.enabled). Undefined
+  // means "leave upstream's default", which is ws-disorder.
+  youtubeWsMode?: 'disabled' | 'ws-fake' | 'ws-disorder' | 'ws-disorder2'
   // Automatic Zapret update check (banner on the Zapret page). Mirrors
   // `utils/check_updates.enabled` in the bundle.
   checkUpdates?: boolean

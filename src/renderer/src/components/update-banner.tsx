@@ -7,7 +7,7 @@ export type UpdateBannerKind = 'zapret' | 'tgws'
 interface UpdateBannerProps {
   kind: UpdateBannerKind
   /** The shared `useUpdateCheck` result for this component. */
-  info: { latest?: string; installed?: string }
+  info: { latest?: string; installed?: string; releaseNotes?: string }
   /** True while the install IPC call is in flight. */
   installing: boolean
   onInstall: () => void
@@ -19,14 +19,28 @@ const COPY = {
   zapret: {
     name: 'Zapret',
     installingTitle: 'Устанавливаем Zapret…',
-    installingSubtitle: 'Останавливаем winws.exe, распаковываем архив…'
+    installingSubtitle: 'Останавливаем ядро Zapret, распаковываем архив…',
+    highlightsLabel: 'Что нового'
   },
   tgws: {
     name: 'TgWsProxy',
     installingTitle: 'Устанавливаем TgWsProxy…',
-    installingSubtitle: 'Останавливаем прокси, перезаписываем бинарник…'
+    installingSubtitle: 'Останавливаем прокси, перезаписываем бинарник…',
+    highlightsLabel: ''
   }
 } as const
+
+/** First non-empty, non-heading line of a release body, trimmed for the banner. */
+function firstReleaseLine(notes: string | undefined): string | null {
+  if (!notes) return null
+  for (const raw of notes.split(/\r?\n/)) {
+    const line = raw.replace(/^[#>*\-\s]+/, '').replace(/[*_`]/g, '').trim()
+    if (!line) continue
+    if (/^full changelog/i.test(line)) continue
+    return line.length > 160 ? `${line.slice(0, 157)}…` : line
+  }
+  return null
+}
 
 /**
  * Install banner shared by the Telegram and Zapret pages. The markup, icon
@@ -42,6 +56,7 @@ const UpdateBanner: React.FC<UpdateBannerProps> = ({
   onDismiss
 }) => {
   const copy = COPY[kind]
+  const highlight = kind === 'zapret' ? firstReleaseLine(info.releaseNotes) : null
   return (
     <div
       className={cn(
@@ -67,6 +82,11 @@ const UpdateBanner: React.FC<UpdateBannerProps> = ({
             ? copy.installingSubtitle
             : `Текущая версия: v${info.installed ?? '?'}`}
         </div>
+        {!installing && highlight && (
+          <div className="text-xs text-muted-foreground/90 line-clamp-2">
+            <span className="text-foreground/80">{copy.highlightsLabel}:</span> {highlight}
+          </div>
+        )}
       </div>
       {!installing && (
         <div className="flex shrink-0 items-center gap-2">

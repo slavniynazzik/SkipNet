@@ -73,6 +73,7 @@ export interface ZapretUpdateInfo {
   releaseUrl?: string
   publishedAt?: string
   dismissed?: boolean
+  releaseNotes?: string
 }
 export const zapretCheckUpdate = (force = false): Promise<ZapretUpdateInfo> =>
   invoke('zapret:checkUpdate', force)
@@ -238,6 +239,23 @@ export const zapretGetIpSetMode = (): Promise<IpSetModeStatus> =>
   invoke('zapret:getIpSetMode')
 export const zapretSetIpSetMode = (mode: IpSetMode): Promise<IpSetModeStatus> =>
   invoke('zapret:setIpSetMode', mode)
+
+// ---- Zapret YouTube WS (Flowseal 2.0+, zapret2 only) -----------------------
+export type YoutubeWsMode = 'disabled' | 'ws-fake' | 'ws-disorder' | 'ws-disorder2'
+export interface YoutubeWsSettings {
+  mode: YoutubeWsMode
+  enabled: boolean
+  supported: boolean
+  configured: boolean
+  file: string
+}
+export interface SetYoutubeWsResult extends YoutubeWsSettings {
+  applied: boolean
+}
+export const zapretGetYoutubeWs = (): Promise<YoutubeWsSettings> =>
+  invoke('zapret:getYoutubeWs')
+export const zapretSetYoutubeWs = (mode: YoutubeWsMode): Promise<SetYoutubeWsResult> =>
+  invoke('zapret:setYoutubeWs', mode)
 
 // ---- Zapret active fakes --------------------------------------------------
 export type FakeKind = 'discord' | 'game'

@@ -34,6 +34,8 @@ export interface ZapretUpdateInfo {
   // dismissed via "Later". UI uses this to keep the banner hidden until
   // upstream ships a fresher tag.
   dismissed?: boolean
+  /** Release body text, for the "what's new" summary in the banner. */
+  releaseNotes?: string
 }
 
 // 12-hour cache, persisted to disk via the update-cache helper so the next
@@ -81,7 +83,8 @@ export async function checkZapretUpdate(force = false): Promise<ZapretUpdateInfo
       hasUpdate:
         !!cache.data.version && compareVersion(cache.data.version, installedNow) > 0,
       publishedAt: cache.data.publishedAt,
-      dismissed: cfg.zapret?.dismissedUpdateTag === cache.data.version
+      dismissed: cfg.zapret?.dismissedUpdateTag === cache.data.version,
+      releaseNotes: cache.data.releaseNotes
     }
   }
 
@@ -120,7 +123,8 @@ export async function checkZapretUpdate(force = false): Promise<ZapretUpdateInfo
     assetName: zipAsset?.name,
     releaseUrl: release.html_url,
     publishedAt: release.published_at,
-    dismissed: !!latest && dismissedTag === latest
+    dismissed: !!latest && dismissedTag === latest,
+    releaseNotes: release.body?.trim() || undefined
   }
 
   // Persist display metadata only; the archive URL/digest/size are resolved
@@ -129,7 +133,8 @@ export async function checkZapretUpdate(force = false): Promise<ZapretUpdateInfo
     tag: info.tag,
     version: info.latest,
     hasUpdate: info.hasUpdate,
-    publishedAt: info.publishedAt
+    publishedAt: info.publishedAt,
+    releaseNotes: info.releaseNotes
   }
   cache = { at: Date.now(), data: metadata }
   saveUpdateCache(CACHE_NAME, metadata)

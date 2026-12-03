@@ -29,6 +29,8 @@ const EXECUTABLE_EXTENSIONS = new Set([
   '.dll',
   '.exe',
   '.js',
+  // zapret2 (Flowseal 2.0+) executes these from bin/ at runtime.
+  '.lua',
   '.msi',
   '.ps1',
   '.psm1',
@@ -37,15 +39,20 @@ const EXECUTABLE_EXTENSIONS = new Set([
   '.vbs'
 ])
 
-/** Files the build cannot ship without. Verified after generation. */
+/** Files the build cannot ship without (core is checked separately). */
 export const REQUIRED_MANIFEST_ENTRIES = [
-  'zapret/bin/winws.exe',
   'zapret/bin/WinDivert64.sys',
   'zapret/bin/WinDivert.dll',
   'zapret/bin/cygwin1.dll',
   'zapret/utils/test zapret.ps1',
   'tgws/TgWsProxy_windows.exe'
 ]
+
+/**
+ * The bundle may ship either core: 1.x uses `winws.exe`, 2.x uses
+ * `winws2.exe`. At least one must be present and manifest-covered.
+ */
+export const ZAPRET_CORE_IMAGES = ['winws2.exe', 'winws.exe']
 
 const COMPONENT_DIRS = ['zapret', 'tgws']
 
@@ -142,6 +149,11 @@ export function verifyManifestDir(resourcesRoot) {
   for (const required of REQUIRED_MANIFEST_ENTRIES) {
     if (!entries.has(required)) errors.push(`${MANIFEST_NAME} does not cover ${required}`)
   }
+  if (!ZAPRET_CORE_IMAGES.some((image) => entries.has(`zapret/bin/${image}`))) {
+    errors.push(
+      `${MANIFEST_NAME} does not cover a Zapret core (${ZAPRET_CORE_IMAGES.join(' or ')})`
+    )
+  }
 
   for (const relative of collectManifestFiles(resourcesRoot)) {
     if (!entries.has(relative)) {
@@ -181,6 +193,9 @@ function main() {
   const missing = REQUIRED_MANIFEST_ENTRIES.filter(
     (relative) => !existsSync(path.join(root, ...relative.split('/')))
   )
+  if (!ZAPRET_CORE_IMAGES.some((image) => existsSync(path.join(root, 'zapret', 'bin', image)))) {
+    missing.push(`zapret/bin/{${ZAPRET_CORE_IMAGES.join(',')}}`)
+  }
   if (missing.length) {
     console.error(`binary manifest FAILED: required files are missing:\n - ${missing.join('\n - ')}`)
     process.exit(1)

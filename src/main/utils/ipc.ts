@@ -49,6 +49,7 @@ import {
   type SetGameFilterInput
 } from '../core/zapret-settings'
 import { getFakesStatus, replaceActiveFake, type FakeKind } from '../core/zapret-fakes'
+import { getYoutubeWsSettings, setYoutubeWsMode } from '../core/zapret-youtube-ws'
 import {
   disableAllHostsServices,
   flushHostsDns,
@@ -273,6 +274,11 @@ export function registerIpcMainHandlers(): void {
         mode === 'none' || mode === 'loaded' || mode === 'any' ? mode : 'loaded'
       return setIpSetMode(value)
     }),
+    'zapret:getYoutubeWs': h(async () => {
+      const cfg = await getAppConfig()
+      return getYoutubeWsSettings(cfg.zapret)
+    }),
+    'zapret:setYoutubeWs': h((mode) => setYoutubeWsMode(mode)),
 
     // ---- Zapret active fakes ----------------------------------------------
     'zapret:getFakes': h(() => getFakesStatus()),

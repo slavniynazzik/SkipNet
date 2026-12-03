@@ -19,6 +19,7 @@ import { appLog } from '../utils/app-logger'
 import { getFailedShortcuts } from '../resolve/shortcut-status'
 import { hostsHasYoutubeEntries } from './zapret-hosts'
 import { verifyZapretBundle } from './binary-integrity'
+import { ZAPRET_CORE_IMAGES } from './zapret-core'
 
 export type DiagStatus = 'ok' | 'warn' | 'fail' | 'info'
 
@@ -104,8 +105,10 @@ function serviceRunning(name: string): boolean {
 }
 
 function isWinwsRunning(): boolean {
-  const out = run(sysBin('tasklist.exe'), ['/FI', 'IMAGENAME eq winws.exe', '/NH'], 5000)
-  return /winws\.exe/i.test(out)
+  // Probe both cores: 1.x runs winws.exe, 2.x runs winws2.exe.
+  return ZAPRET_CORE_IMAGES.some((image) =>
+    processRunning(image)
+  )
 }
 
 function processRunning(image: string): boolean {
@@ -517,7 +520,7 @@ export function runZapretDiagnostics(): DiagnosticsReport {
           id: 'windivertConflict',
           title: 'WinDivert',
           status: 'warn',
-          detail: 'winws.exe не запущен, но служба WinDivert активна.',
+          detail: 'Ядро Zapret не запущено, но служба WinDivert активна.',
           hint: 'Нажмите «Исправить», чтобы остановить и удалить зависшую службу.',
           fix: 'windivert'
         }

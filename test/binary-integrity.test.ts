@@ -115,6 +115,35 @@ describe('verifyZapretBundle / verifyTgwsBinary', () => {
     expect(() => verifyZapretBundle(path.join(root, 'zapret'))).not.toThrow()
   })
 
+  it('accepts a zapret2 bundle with only winws2.exe and Lua scripts', () => {
+    rmSync(path.join(root, 'zapret', 'bin', 'winws.exe'))
+    write('zapret/bin/winws2.exe', 'MZ fake winws2')
+    write('zapret/lua/zapret-lib.lua', '-- lib')
+    write('zapret/lua/zapret-antidpi.lua', '-- antidpi')
+
+    updateManifestEntries(root, collectComponentExecutableFiles(root, path.join(root, 'zapret')))
+
+    expect(() => verifyZapretBundle(path.join(root, 'zapret'))).not.toThrow()
+  })
+
+  it('hashes .lua payloads like executable code', () => {
+    write('zapret/lua/zapret-lib.lua', '-- lib')
+    expect(() => verifyZapretBundle(path.join(root, 'zapret'))).toThrow(/zapret-lib\.lua.*не описан/)
+
+    updateManifestEntries(root, collectComponentExecutableFiles(root, path.join(root, 'zapret')))
+    // Tampering with the script must break the manifest, proving it is hashed.
+    write('zapret/lua/zapret-lib.lua', '-- evil')
+    expect(() => verifyZapretBundle(path.join(root, 'zapret'))).toThrow(/zapret-lib\.lua/)
+  })
+
+  it('fails closed when the manifest covers no supported core', () => {
+    rmSync(path.join(root, 'zapret', 'bin', 'winws.exe'))
+
+    updateManifestEntries(root, collectComponentExecutableFiles(root, path.join(root, 'zapret')))
+
+    expect(() => verifyZapretBundle(path.join(root, 'zapret'))).toThrow(/ядр/)
+  })
+
   it('rejects a missing file listed in the manifest', () => {
     rmSync(path.join(root, 'zapret', 'bin', 'WinDivert.dll'))
 

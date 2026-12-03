@@ -8,6 +8,7 @@ import {
   writeFileSync
 } from 'fs'
 import path from 'path'
+import { ZAPRET_CORE_IMAGES } from './zapret-core'
 
 /**
  * Integrity checks for the payloads SkipNet executes elevated.
@@ -31,8 +32,10 @@ export const MANIFEST_NAME = 'binaries.sha256'
  * updaters to regenerate entries for a freshly installed bundle.
  *
  * `.bin` covers the WinDivert filter payloads (`tls_clienthello_*`,
- * `quic_initial_*`, `stun*`). winws.exe reads them at runtime — a swapped file
- * changes what it sends — so they belong in the same trust boundary.
+ * `quic_initial_*`, `stun*`). `.lua` covers the zapret2 engine scripts shipped
+ * since Flowseal 2.0.0 — winws2 executes them, so a swapped script changes the
+ * bypass exactly like a swapped strategy. Both belong in the same trust
+ * boundary.
  */
 const EXECUTABLE_EXTENSIONS = new Set([
   '.bat',
@@ -43,6 +46,7 @@ const EXECUTABLE_EXTENSIONS = new Set([
   '.dll',
   '.exe',
   '.js',
+  '.lua',
   '.msi',
   '.ps1',
   '.psm1',
@@ -273,8 +277,9 @@ export function collectComponentExecutableFiles(
  *
  * 1. every executable file present on disk must be covered by the manifest;
  * 2. every manifest entry under the bundle must exist and match its hash;
- * 3. the fail-closed minimum (winws.exe, WinDivert64.sys, a strategy) must be
- *    present, so a stripped manifest cannot silently skip the check.
+ * 3. the fail-closed minimum (a zapret core — `winws.exe` or `winws2.exe` —
+ *    plus WinDivert64.sys and a strategy) must be present, so a stripped
+ *    manifest cannot silently skip the check.
  */
 export function verifyZapretBundle(bundleDir: string): void {
   const dir = path.resolve(bundleDir)
@@ -297,10 +302,16 @@ export function verifyZapretBundle(bundleDir: string): void {
   }
   for (const relative of prefixEntries) verifyEntry(resourcesRoot, entries, relative)
 
-  for (const required of ['bin/winws.exe', 'bin/WinDivert64.sys']) {
-    if (!Object.prototype.hasOwnProperty.call(entries, `${prefix}/${required}`)) {
-      fail(`файл ${prefix}/${required} не описан в ${MANIFEST_NAME}`)
-    }
+  const hasCore = ZAPRET_CORE_IMAGES.some((image) =>
+    Object.prototype.hasOwnProperty.call(entries, `${prefix}/bin/${image}`)
+  )
+  if (!hasCore) {
+    fail(
+      `в ${MANIFEST_NAME} нет ядра Zapret (${ZAPRET_CORE_IMAGES.map((i) => `${prefix}/bin/${i}`).join(' или ')})`
+    )
+  }
+  if (!Object.prototype.hasOwnProperty.call(entries, `${prefix}/bin/WinDivert64.sys`)) {
+    fail(`файл ${prefix}/bin/WinDivert64.sys не описан в ${MANIFEST_NAME}`)
   }
   const hasStrategy = prefixEntries.some((relative) =>
     /^[^/]+\.bat$/i.test(relative.slice(prefix.length + 1))

@@ -32,8 +32,8 @@
 └──────┬──────────────────────┬────────┘        │ ACL: admin-only            │
        │                      │                 └────────────────────────────┘
        ▼                      ▼
-  winws.exe            TgWsProxy_windows.exe
-  (cmd /c стратегия)   (--secret …)
+  winws.exe / winws2.exe  TgWsProxy_windows.exe
+  (cmd /c стратегия)      (--secret …)
 ```
 
 ## IPC-контракт
@@ -109,11 +109,15 @@
 ### Обновление компонентов
 
 - **Zapret.** ZIP скачивается и проверяется тем же `verifyAsset`. Затем
-  `installZapretArchive` останавливает `winws.exe`, снимает службы WinDivert,
-  распаковывает архив в sibling-каталог `resources/zapret.staging-<uuid>`,
-  меняет каталоги местами и пересчитывает `resources/binaries.sha256` через
+  `installZapretArchive` останавливает ядро (`winws.exe` или `winws2.exe`),
+  снимает службы WinDivert, распаковывает архив в sibling-каталог
+  `resources/zapret.staging-<uuid>`, переносит пользовательские файлы
+  (`lists/*-user.txt`, `lists/ipset-all.txt` и `.backup`, `utils/*.enabled`,
+  выбранные `bin/ACTIVE_*.bin`), проверяет Lua-скрипты у zapret2, меняет
+  каталоги местами и пересчитывает `resources/binaries.sha256` через
   `updateManifestEntries`. После этого `verifyZapretBundle` проверяет каждый
-  исполняемый файл; при ошибке старый бандл и манифест возвращаются.
+  исполняемый файл (`.bat`, `.exe`, `.dll`, `.sys`, `.bin`, `.lua`); при ошибке
+  старый бандл, его пользовательские файлы и манифест возвращаются.
 - **TgWsProxy.** Бинарник скачивается, проверяется (digest + MZ-заголовок),
   прокси останавливается, файл пишется во временный `wx`-файл, старый
   отводится в `.previous`, новый переименовывается на место. Манифест

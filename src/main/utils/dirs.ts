@@ -196,5 +196,8 @@ export function zapretBundleDir(): string {
 }
 
 export function zapretBinaryPath(): string {
+  // Kept for callers that need a path before the bundle is inspected. Prefer
+  // `zapretCorePath(zapretBundleDir())` from `zapret-core` when the installed
+  // bundle may be 2.x (winws2.exe).
   return path.join(zapretBundleDir(), 'bin', 'winws.exe')
 }

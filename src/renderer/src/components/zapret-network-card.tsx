@@ -9,12 +9,16 @@ import { pluralRu } from '@renderer/lib/plural'
 import {
   zapretGetGameFilter,
   zapretGetIpSetMode,
+  zapretGetYoutubeWs,
   zapretSetGameFilter,
   zapretSetIpSetMode,
+  zapretSetYoutubeWs,
   type GameFilterMode,
   type GameFilterSettings,
   type IpSetMode,
-  type IpSetModeStatus
+  type IpSetModeStatus,
+  type YoutubeWsMode,
+  type YoutubeWsSettings
 } from '@renderer/utils/ipc'
 
 interface Props {
@@ -39,24 +43,38 @@ const IPSET_MODES: Array<{ value: IpSetMode; label: string; hint: string }> = [
   { value: 'any', label: 'Все IP', hint: 'Правила применяются ко всем адресам' }
 ]
 
+const YOUTUBE_WS_MODES: Array<{ value: YoutubeWsMode; label: string; hint: string }> = [
+  { value: 'disabled', label: 'Выключен', hint: 'Стандартный QUIC-обход без WS-профиля' },
+  { value: 'ws-fake', label: 'WS Fake', hint: 'Лёгкий WS-профиль, минимальные изменения' },
+  { value: 'ws-disorder', label: 'WS Disorder', hint: 'Рекомендуемый upstream: лучше буферизация YouTube' },
+  { value: 'ws-disorder2', label: 'WS Disorder 2', hint: 'Агрессивнее; может снизить скорость' }
+]
+
 const ZapretNetworkCard: React.FC<Props> = ({ disabled = false, disabledReason, refreshKey }) => {
   const [open, setOpen] = useState(false)
   const [game, setGame] = useState<GameFilterSettings | null>(null)
   const [ipset, setIpSet] = useState<IpSetModeStatus | null>(null)
+  const [youtubeWs, setYoutubeWs] = useState<YoutubeWsSettings | null>(null)
   const [tcpDraft, setTcpDraft] = useState('')
   const [udpDraft, setUdpDraft] = useState('')
   const [busy, setBusy] = useState(false)
 
   const load = async (): Promise<void> => {
     try {
-      const [g, i] = await Promise.all([zapretGetGameFilter(), zapretGetIpSetMode()])
+      const [g, i, y] = await Promise.all([
+        zapretGetGameFilter(),
+        zapretGetIpSetMode(),
+        zapretGetYoutubeWs()
+      ])
       setGame(g)
       setIpSet(i)
+      setYoutubeWs(y)
       setTcpDraft(g.tcpRange)
       setUdpDraft(g.udpRange)
     } catch {
       setGame(null)
       setIpSet(null)
+      setYoutubeWs(null)
     }
   }
 
@@ -104,6 +122,30 @@ const ZapretNetworkCard: React.FC<Props> = ({ disabled = false, disabledReason, 
       toast.success('Режим IPSet обновлён', { id: tId, description: RESTART_HINT })
     } catch (e) {
       toast.error('Не удалось переключить IPSet', {
+        id: tId,
+        description: e instanceof Error ? e.message : String(e)
+      })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const applyYoutubeWs = async (mode: YoutubeWsMode): Promise<void> => {
+    if (busy || youtubeWs?.mode === mode) return
+    setBusy(true)
+    const tId = toast.loading('Переключаем режим YouTube WS…')
+    try {
+      const res = await zapretSetYoutubeWs(mode)
+      setYoutubeWs(res)
+      toast.success('Режим YouTube WS обновлён', {
+        id: tId,
+        description: res.applied
+          ? RESTART_HINT
+          : 'Настройки сохранены и применятся после установки Zapret 2.0+.',
+        style: res.applied ? POWER_ON_BANNER_STYLE : undefined
+      })
+    } catch (e) {
+      toast.error('Не удалось переключить YouTube WS', {
         id: tId,
         description: e instanceof Error ? e.message : String(e)
       })
@@ -225,6 +267,42 @@ const ZapretNetworkCard: React.FC<Props> = ({ disabled = false, disabledReason, 
                 Прежний список сохраняется в <code className="text-[11px]">.backup</code>.
               </p>
             </div>
+
+            {youtubeWs?.supported && (
+              <div className="border-t border-stroke pt-4">
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <span className="text-xs uppercase tracking-wide text-muted-foreground">
+                    YouTube WS (zapret2)
+                  </span>
+                  <span
+                    className={cn(
+                      'shrink-0 rounded px-1.5 py-0.5 text-[10px] font-mono',
+                      youtubeWs.enabled
+                        ? 'bg-primary/15 text-primary'
+                        : 'bg-muted text-muted-foreground'
+                    )}
+                  >
+                    {youtubeWs.enabled ? youtubeWs.mode : 'выключен'}
+                  </span>
+                </div>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {YOUTUBE_WS_MODES.map((m) => (
+                    <OptionButton
+                      key={m.value}
+                      active={youtubeWs.mode === m.value}
+                      disabled={locked}
+                      label={m.label}
+                      hint={m.hint}
+                      onClick={() => { void applyYoutubeWs(m.value) }}
+                    />
+                  ))}
+                </div>
+                <p className="mt-1.5 text-[11px] text-muted-foreground">
+                  Управляет <code className="text-[11px]">utils/youtube_ws.enabled</code>. Новый
+                  режим Flowseal 2.0 — улучшает буферизацию YouTube за счёт скорости.
+                </p>
+              </div>
+            )}
           </>
         )}
       </CardContent>

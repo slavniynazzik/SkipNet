@@ -71,6 +71,8 @@ export const INVOKE_CHANNELS = Object.freeze([
   'zapret:setGameFilter',
   'zapret:getIpSetMode',
   'zapret:setIpSetMode',
+  'zapret:getYoutubeWs',
+  'zapret:setYoutubeWs',
 
   // ---- Zapret active fakes ------------------------------------------------
   'zapret:getFakes',
