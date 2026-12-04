@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.8.0-303036?style=flat-square" alt="Версия 1.8.0" />
+  <img src="https://img.shields.io/badge/version-1.9.0-303036?style=flat-square" alt="Версия 1.9.0" />
   <img src="https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-303036?style=flat-square" alt="Windows 10 и 11, x64" />
   <img src="https://img.shields.io/badge/language-RU%20%2F%20EN-303036?style=flat-square" alt="Русский и английский" />
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-303036?style=flat-square" alt="Лицензия GPL-3.0" /></a>
@@ -113,7 +113,7 @@ SkipNet запускает стратегии на основе **winws** и **W
 SkipNet выполняет те же проверки, что и встроенный `utils\test zapret.ps1`
 (пункт «12. Run Tests» в `service.bat`), но целиком в интерфейсе:
 
-1. **Запуск стратегии.** Для каждого `general*.bat` из сборки запускается `winws.exe`; приложение ждёт его появления и даёт 300 мс на инициализацию.
+1. **Запуск стратегии.** Для каждого `general*.bat` из сборки запускается ядро (`winws2.exe` в Zapret 2.x или `winws.exe` в 1.x); приложение ждёт его появления и даёт 300 мс на инициализацию.
 2. **Цели из `targets.txt`.** По умолчанию 16 целей: Discord, YouTube, Google, Cloudflare и публичные DNS.
 3. **HTTP-проверки.** Каждый URL проверяется `curl.exe` трижды: HTTP/1.1, TLS 1.2 и TLS 1.3. Ответ `OK`, `ERROR`, `UNSUP` или `SSL` — как в консольном отчёте.
 4. **Ping.** Каждая цель дополнительно пингуется с таймаутом 1 с.

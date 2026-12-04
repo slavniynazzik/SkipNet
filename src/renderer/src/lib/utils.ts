@@ -25,4 +25,4 @@ export const POWER_OFF_BANNER_STYLE: CSSProperties = {
 }
 
 export const BUNDLED_TGWS_VERSION = '1.11.4'
-export const BUNDLED_ZAPRET_VERSION = '1.10.4'
+export const BUNDLED_ZAPRET_VERSION = '2.0.0'

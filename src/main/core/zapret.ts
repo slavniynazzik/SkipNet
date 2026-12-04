@@ -7,7 +7,12 @@ import { zapretBundleDir } from '../utils/dirs'
 import { sysBin } from '../utils/sys-bin'
 import { renameWithRetry } from '../utils/fs-retry'
 import { hasReplacementChar, sameServiceImagePath } from '../utils/service-path'
-import { ZAPRET_CORE_IMAGES, hasZapret2Lua, isZapretCoreImage } from './zapret-core'
+import {
+  ZAPRET_CORE_IMAGES,
+  ZAPRET_VERSION_MARKER,
+  hasZapret2Lua,
+  isZapretCoreImage
+} from './zapret-core'
 import { applyYoutubeWsToBundle, getYoutubeWsSettings } from './zapret-youtube-ws'
 import {
   enumerateOwnedProcessIdentities,
@@ -374,6 +379,17 @@ async function installZapretArchiveImpl(
   if (rootPrefix) {
     const m = rootPrefix.match(/zapret-discord-youtube-(.+?)\/?$/i)
     if (m) installedVersion = m[1]
+  }
+
+  // Record the version next to the files it describes. The updater prefers
+  // this marker over `config.yaml`, so an app update that restores the
+  // bundled tree can never leave a stale "already installed" claim behind.
+  if (installedVersion) {
+    try {
+      writeFileSync(path.join(dest, ZAPRET_VERSION_MARKER), `${installedVersion}\n`)
+    } catch {
+      /* marker is an optimisation — the config fallback still works */
+    }
   }
 
   const list = listStrategies()

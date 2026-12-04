@@ -3,7 +3,7 @@
  *
  * Flowseal's `zapret-discord-youtube` 2.0.0 moved from the original zapret
  * core (`winws.exe`) to zapret2 (`winws2.exe`) and added Lua filter scripts.
- * SkipNet bundles 1.10.4 but must be able to install and run either bundle:
+ * SkipNet now bundles 2.0.0 but must be able to install and run either bundle:
  *
  *  - `winws.exe`  — zapret 1.x, strategies are plain `.bat` command lines;
  *  - `winws2.exe` — zapret2, strategies load `lua/*.lua` before their rules.
@@ -12,8 +12,20 @@
  * module so a future upstream rename only has to touch one list.
  */
 
-import { existsSync } from 'fs'
+import { existsSync, readFileSync } from 'fs'
 import path from 'path'
+
+/** Last 1.x bundle SkipNet shipped, used when config claims 2.x but only winws.exe exists. */
+export const LAST_ZAPRET_1X_VERSION = '1.10.4'
+
+/**
+ * Written into the bundle root after every install and shipped inside the
+ * packaged bundle. It lets the updater read the *actual* installed version
+ * instead of trusting `config.yaml` — an app update replaces `resources/zapret`
+ * and would otherwise leave a stale 2.x version behind a 1.x core, blocking
+ * every future Zapret update.
+ */
+export const ZAPRET_VERSION_MARKER = '.skipnet-version'
 
 /** Every known core executable name, newest first. */
 export const ZAPRET_CORE_IMAGES = ['winws2.exe', 'winws.exe'] as const
@@ -71,4 +83,52 @@ export function hasZapret2Lua(bundleDir: string): boolean {
     existsSync(path.join(luaDir, 'zapret-lib.lua')) &&
     existsSync(path.join(luaDir, 'zapret-antidpi.lua'))
   )
+}
+
+/** Read the installer-written version marker, or `null` when absent/invalid. */
+export function readZapretBundleVersion(bundleDir: string): string | null {
+  try {
+    const raw = readFileSync(path.join(bundleDir, ZAPRET_VERSION_MARKER), 'utf-8').trim()
+    return /^\d+\.\d+\.\d+(?:[-+][\w.]+)?$/.test(raw) ? raw : null
+  } catch {
+    return null
+  }
+}
+
+function majorOf(version: string): number {
+  const match = /^(\d+)/.exec(version.trim())
+  return match ? Number.parseInt(match[1], 10) : 0
+}
+
+/**
+ * Pick the version to report for the bundle that is actually on disk.
+ *
+ * `config.yaml` is the source of truth only while it agrees with the files.
+ * An app update (NSIS) replaces `resources/zapret` wholesale but leaves the
+ * user's config untouched, so a stale `installedVersion: 2.x` in front of a
+ * 1.x core would otherwise tell the updater "already up to date" and hide
+ * every 2.x feature (zapret2, YouTube WS, new strategies) forever.
+ *
+ * Order: installer marker → config, sanity-checked against the detected core
+ * → bundled default.
+ */
+export function resolveInstalledVersion(
+  cfgInstalled: string | undefined,
+  bundleDir: string,
+  bundledVersion: string
+): string {
+  const marker = readZapretBundleVersion(bundleDir)
+  if (marker) return marker
+
+  const raw = (cfgInstalled ?? '').trim()
+  const core = detectZapretCore(bundleDir)
+
+  if (core === 'winws.exe') {
+    // zapret2 is the only 2.x core; a 2.x claim here is stale config.
+    return raw && majorOf(raw) < 2 ? raw : LAST_ZAPRET_1X_VERSION
+  }
+  if (core === 'winws2.exe') {
+    return raw && majorOf(raw) >= 2 ? raw : bundledVersion
+  }
+  return raw || bundledVersion
 }

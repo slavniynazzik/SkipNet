@@ -1,3 +1,5 @@
+import { writeFileSync } from 'fs'
+import path from 'path'
 import { installZapretArchive, getZapretStatus, listStrategies, startZapret } from './zapret'
 import { getAppConfig, patchAppConfig } from '../config'
 import type { PersistedUpdateCache, UpdateCacheMetadata } from '../utils/update-cache'
@@ -12,6 +14,8 @@ import {
   type GhRelease
 } from '../utils/github'
 import { assertExpectedReleaseTag, verifyAsset } from './update-integrity'
+import { ZAPRET_VERSION_MARKER, resolveInstalledVersion } from './zapret-core'
+import { zapretBundleDir } from '../utils/dirs'
 import { compareVersion } from '../../shared/version'
 
 const REPO = 'Flowseal/zapret-discord-youtube'
@@ -63,10 +67,16 @@ function backgroundRefresh(): void {
     })
 }
 
-const BUNDLED_ZAPRET_VERSION = '1.10.4'
+const BUNDLED_ZAPRET_VERSION = '2.0.0'
 
+/**
+ * Report what is actually installed. The config value alone is not enough:
+ * installing a new app replaces `resources/zapret` with the bundled 2.0.0
+ * tree while `config.yaml` may still say 2.0.0 (or a newer version) after an
+ * earlier update, which used to block every future update.
+ */
 function effectiveInstalled(cfgInstalled?: string): string {
-  return cfgInstalled && cfgInstalled.trim() ? cfgInstalled.trim() : BUNDLED_ZAPRET_VERSION
+  return resolveInstalledVersion(cfgInstalled, zapretBundleDir(), BUNDLED_ZAPRET_VERSION)
 }
 
 export async function checkZapretUpdate(force = false): Promise<ZapretUpdateInfo> {
@@ -194,6 +204,16 @@ export async function installZapretUpdate(
   const wasRunning = previous === 'running' || previous === 'starting'
 
   const result = await installZapretArchive(new Uint8Array(buf))
+
+  // Archives with a custom top-level folder have no inferable version; the
+  // release tag is authoritative, so record it for the next startup.
+  if (!result.installedVersion && expectedVersion) {
+    try {
+      writeFileSync(path.join(zapretBundleDir(), ZAPRET_VERSION_MARKER), `${expectedVersion}\n`)
+    } catch {
+      /* best-effort — config still carries the version */
+    }
+  }
 
   const finalVersion = result.installedVersion ?? expectedVersion ?? undefined
   const cfg = await getAppConfig()
