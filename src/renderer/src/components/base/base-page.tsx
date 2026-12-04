@@ -34,9 +34,9 @@ const BasePage: React.FC<Props> = (props) => {
 
   return (
     <div className="w-full h-full">
-      <div className="sticky top-0 z-40 h-14.25 w-full">
-        <div className="app-drag px-2 pt-3 pb-2 flex justify-between h-14.25">
-          <div className="title h-full text-lg leading-8 flex items-center gap-1">
+      <div className="sticky top-0 z-40 h-header w-full">
+        <div className="app-drag px-4 flex h-header items-center justify-between">
+          <div className="title h-full text-lg font-semibold leading-8 flex items-center gap-1">
             {(isSubPage || props.showBackButton) && (
               <Button
                 size="icon-sm"
@@ -58,7 +58,7 @@ const BasePage: React.FC<Props> = (props) => {
       </div>
       <div
         className={cn(
-          'content h-[calc(100vh-57px)] overflow-y-auto custom-scrollbar',
+          'content h-page-content overflow-y-auto custom-scrollbar',
           props.contentClassName
         )}
       >

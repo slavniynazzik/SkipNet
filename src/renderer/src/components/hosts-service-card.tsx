@@ -1,6 +1,8 @@
 import { memo } from 'react'
 import { CheckCircle2 } from 'lucide-react'
 import { Switch } from '@renderer/components/ui/switch'
+import { Select } from '@renderer/components/ui/select'
+import { Badge } from '@renderer/components/ui/badge'
 import HostsServiceIcon from '@renderer/components/hosts-service-icon'
 import { cn } from '@renderer/lib/utils'
 import { pluralRu } from '@renderer/lib/plural'
@@ -23,9 +25,7 @@ function isEnabled(selection: HostsSelection | undefined): boolean {
 }
 
 function domainCount(service: HostsService): number {
-  return service.kind === 'hosts'
-    ? (service.entries?.length ?? 0)
-    : (service.domains?.length ?? 0)
+  return service.kind === 'hosts' ? (service.entries?.length ?? 0) : (service.domains?.length ?? 0)
 }
 
 function profileName(profiles: HostsDnsProfile[], id: string): string {
@@ -84,22 +84,22 @@ const HostsServiceCard = memo(function HostsServiceCard({
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
           <span className="truncate text-sm font-medium">{service.name}</span>
-          {on && <CheckCircle2 className="size-3.5 shrink-0 text-emerald-400" />}
+          {on && <CheckCircle2 className="size-3.5 shrink-0 text-success" />}
         </div>
-        <div className="text-[11px] text-muted-foreground">
+        <div className="text-xs text-muted-foreground">
           {domainCount(service)} {pluralRu(domainCount(service), ['домен', 'домена', 'доменов'])}
           {on && service.kind === 'dns' ? ` · ${shownProfile}` : ''}
         </div>
         {service.kind === 'dns' ? (
-          <select
+          <Select
+            size="sm"
             value={currentProfile}
             onChange={(event) => onSetService(service, event.target.value)}
             disabled={disabled || !on}
             title={on ? 'DNS-профиль' : 'Сначала включите сервис'}
             aria-label={`DNS-профиль: ${service.name}`}
             className={cn(
-              'mt-1 h-7 max-w-full rounded-md border border-stroke bg-card/60 px-1.5 text-[11px] text-muted-foreground',
-              'outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke',
+              'mt-1 max-w-full px-2 text-xs text-muted-foreground',
               !on && 'opacity-60'
             )}
           >
@@ -108,11 +108,11 @@ const HostsServiceCard = memo(function HostsServiceCard({
                 {profile.name}
               </option>
             ))}
-          </select>
+          </Select>
         ) : (
-          <span className="mt-1 inline-flex rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+          <Badge tone="neutral" className="mt-1">
             Напрямую
-          </span>
+          </Badge>
         )}
       </div>
       <Switch

@@ -4,9 +4,9 @@ import { FolderOpen, Image, Layers, Loader2, RefreshCw, Video } from 'lucide-rea
 import { Card, CardContent, CardHeader, CardTitle } from '@renderer/components/ui/card'
 import { Button } from '@renderer/components/ui/button'
 import { Switch } from '@renderer/components/ui/switch'
+import { Select } from '@renderer/components/ui/select'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { wallpaperPatch } from '@renderer/lib/config-patch'
-import { cn } from '@renderer/lib/utils'
 import {
   wallpaperListWorkshop,
   wallpaperOpenWorkshop,
@@ -138,7 +138,9 @@ const WallpaperCard: React.FC = () => {
             id="wallpaper-enabled"
             aria-labelledby="wallpaper-enabled-label"
             checked={wallpaper.enabled}
-            onCheckedChange={(enabled) => { void patch({ enabled }) }}
+            onCheckedChange={(enabled) => {
+              void patch({ enabled })
+            }}
           />
         </div>
 
@@ -150,7 +152,9 @@ const WallpaperCard: React.FC = () => {
                   key={value}
                   size="sm"
                   variant={effectiveSource === value ? 'default' : 'outline'}
-                  onClick={() => { void patch({ source: value }) }}
+                  onClick={() => {
+                    void patch({ source: value })
+                  }}
                 >
                   <Icon className="h-3.5 w-3.5" />
                   {label}
@@ -163,7 +167,7 @@ const WallpaperCard: React.FC = () => {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="min-w-0">
                     <div className="text-sm">Файл обоев</div>
-                    <div className="mt-0.5 truncate text-[11px] text-muted-foreground">
+                    <div className="mt-0.5 truncate text-xs text-muted-foreground">
                       {wallpaper.path
                         ? wallpaper.path
                         : 'Файл не выбран — откроется проводник Windows.'}
@@ -173,11 +177,15 @@ const WallpaperCard: React.FC = () => {
                     size="sm"
                     variant="outline"
                     disabled={pickBusy}
-                    onClick={() => { void chooseFile(effectiveSource) }}
+                    onClick={() => {
+                      void chooseFile(effectiveSource)
+                    }}
                   >
-                    {pickBusy
-                      ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      : <FolderOpen className="h-3.5 w-3.5" />}
+                    {pickBusy ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <FolderOpen className="h-3.5 w-3.5" />
+                    )}
                     Выбрать файл
                   </Button>
                 </div>
@@ -189,7 +197,7 @@ const WallpaperCard: React.FC = () => {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="min-w-0">
                     <div className="text-sm">Обои из Steam Workshop</div>
-                    <div className="mt-0.5 text-[11px] text-muted-foreground">
+                    <div className="mt-0.5 text-xs text-muted-foreground">
                       Список берётся из скачанных элементов Wallpaper Engine.
                     </div>
                   </div>
@@ -197,22 +205,24 @@ const WallpaperCard: React.FC = () => {
                     size="sm"
                     variant="outline"
                     disabled={listBusy}
-                    onClick={() => { void loadWorkshop(true) }}
+                    onClick={() => {
+                      void loadWorkshop(true)
+                    }}
                   >
-                    {listBusy
-                      ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      : <RefreshCw className="h-3.5 w-3.5" />}
+                    {listBusy ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <RefreshCw className="h-3.5 w-3.5" />
+                    )}
                     Обновить список
                   </Button>
                 </div>
 
-                <select
+                <Select
                   value={wallpaper.workshopId ?? ''}
-                  onChange={(e) => { void patch({ workshopId: e.target.value || undefined }) }}
-                  className={cn(
-                    'h-9 w-full rounded-xl border border-stroke bg-card/50 px-3 text-sm',
-                    'outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke'
-                  )}
+                  onChange={(e) => {
+                    void patch({ workshopId: e.target.value || undefined })
+                  }}
                 >
                   <option value="">
                     {workshop === null ? 'Нажмите «Обновить список»' : 'Выберите обои'}
@@ -223,18 +233,20 @@ const WallpaperCard: React.FC = () => {
                       {item.playable ? '' : ' (превью)'}
                     </option>
                   ))}
-                </select>
+                </Select>
 
                 {selectedItem && (
                   <button
                     type="button"
-                    className="text-[11px] text-primary hover:underline"
-                    onClick={() => { void wallpaperOpenWorkshop(selectedItem.id) }}
+                    className="text-xs text-primary hover:underline"
+                    onClick={() => {
+                      void wallpaperOpenWorkshop(selectedItem.id)
+                    }}
                   >
                     Открыть страницу элемента в Steam
                   </button>
                 )}
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Сцены Wallpaper Engine (`.pkg`) не воспроизводятся без самого Wallpaper Engine —
                   для них показывается превью. Видео и изображения работают напрямую.
                 </p>
@@ -248,7 +260,9 @@ const WallpaperCard: React.FC = () => {
                 min={10}
                 max={100}
                 suffix="%"
-                onCommit={(value) => { void patch({ opacity: value }) }}
+                onCommit={(value) => {
+                  void patch({ opacity: value })
+                }}
               />
               <RangeField
                 label="Размытие"
@@ -256,7 +270,9 @@ const WallpaperCard: React.FC = () => {
                 min={0}
                 max={32}
                 suffix=" px"
-                onCommit={(value) => { void patch({ blur: value }) }}
+                onCommit={(value) => {
+                  void patch({ blur: value })
+                }}
               />
               <RangeField
                 label="Затемнение"
@@ -264,15 +280,15 @@ const WallpaperCard: React.FC = () => {
                 min={0}
                 max={90}
                 suffix="%"
-                onCommit={(value) => { void patch({ dim: value }) }}
+                onCommit={(value) => {
+                  void patch({ dim: value })
+                }}
               />
             </div>
 
-            {resolved?.note && (
-              <p className="text-[11px] text-amber-400">{resolved.note}</p>
-            )}
+            {resolved?.note && <p className="text-xs text-warning">{resolved.note}</p>}
             {resolved?.title && (
-              <p className="text-[11px] text-muted-foreground">Сейчас: {resolved.title}</p>
+              <p className="text-xs text-muted-foreground">Сейчас: {resolved.title}</p>
             )}
           </>
         )}
@@ -306,7 +322,7 @@ const RangeField: React.FC<{
 
   return (
     <label className="block">
-      <span className="mb-1 flex items-center justify-between text-[11px] text-muted-foreground">
+      <span className="mb-1 flex items-center justify-between text-xs text-muted-foreground">
         <span>{label}</span>
         <span className="font-mono">
           {local}

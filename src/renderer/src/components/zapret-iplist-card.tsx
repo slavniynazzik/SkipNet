@@ -95,8 +95,7 @@ const ZapretIpListCard: React.FC<Props> = ({ disabled = false, disabledReason, r
     if (busy || updating || ipsetBusy) return
     const before = listsStatus?.summary
     setUpdating(scope)
-    const label =
-      scope === 'ip' ? 'IP-список' : scope === 'hosts' ? 'списки хостов' : 'все списки'
+    const label = scope === 'ip' ? 'IP-список' : scope === 'hosts' ? 'списки хостов' : 'все списки'
     const tId = toast.loading(`Скачиваем ${label} из GitHub…`)
     try {
       const result = await zapretUpdateLists(scope)
@@ -108,8 +107,7 @@ const ZapretIpListCard: React.FC<Props> = ({ disabled = false, disabledReason, r
         zapretGetListsStatus()
       ])
       if (snapResult.status === 'fulfilled') setSnapshot(snapResult.value)
-      const nextStatus =
-        listsResult.status === 'fulfilled' ? listsResult.value : result.status
+      const nextStatus = listsResult.status === 'fulfilled' ? listsResult.value : result.status
       setListsStatus(nextStatus)
       const after = nextStatus.summary
       // Show the delta explicitly: an update that downloads identical content
@@ -174,7 +172,9 @@ const ZapretIpListCard: React.FC<Props> = ({ disabled = false, disabledReason, r
       return
     }
     setBusy(true)
-    const tId = toast.loading(mode === 'replace' ? 'Перезаписываем список IP…' : 'Добавляем IP в список…')
+    const tId = toast.loading(
+      mode === 'replace' ? 'Перезаписываем список IP…' : 'Добавляем IP в список…'
+    )
     try {
       const snap = await zapretApplyIpListPatch({
         setIds: [...picked],
@@ -250,17 +250,12 @@ const ZapretIpListCard: React.FC<Props> = ({ disabled = false, disabledReason, r
   )
   const uniqueHostEntries = summary?.uniqueHostEntries ?? hostEntries
   const ipsetEntries =
-    summary?.ipsetEntries ??
-    (listsStatus?.files ?? []).find((f) => f.id === 'ipset')?.entries ??
-    0
+    summary?.ipsetEntries ?? (listsStatus?.files ?? []).find((f) => f.id === 'ipset')?.entries ?? 0
   const ipsetBackupEntries = summary?.ipsetBackupEntries ?? 0
   const ipsetMode = summary?.ipsetMode
   const ipsetModeLabel = ipsetModeLabelFor(ipsetMode)
   const fileBreakdown = useMemo(
-    () =>
-      (listsStatus?.files ?? [])
-        .map((file) => `${file.name}: ${file.entries}`)
-        .join('\n'),
+    () => (listsStatus?.files ?? []).map((file) => `${file.name}: ${file.entries}`).join('\n'),
     [listsStatus]
   )
   const listsUpdatedAt = useMemo(() => {
@@ -285,8 +280,8 @@ const ZapretIpListCard: React.FC<Props> = ({ disabled = false, disabledReason, r
                 className="text-xs font-normal text-muted-foreground"
                 title={fileBreakdown || undefined}
               >
-                {hostEntries} {pluralRu(hostEntries, ['хост', 'хоста', 'хостов'])} ·{' '}
-                {ipsetEntries} {pluralRu(ipsetEntries, ['диапазон', 'диапазона', 'диапазонов'])} IP
+                {hostEntries} {pluralRu(hostEntries, ['хост', 'хоста', 'хостов'])} · {ipsetEntries}{' '}
+                {pluralRu(ipsetEntries, ['диапазон', 'диапазона', 'диапазонов'])} IP
                 {updating && <Loader2 className="ml-1.5 inline h-3 w-3 animate-spin" />}
               </span>
             )}
@@ -305,9 +300,15 @@ const ZapretIpListCard: React.FC<Props> = ({ disabled = false, disabledReason, r
           onClick={() => setOpen((v) => !v)}
           className="shrink-0"
         >
-          {open
-            ? <><ChevronDown className="h-3.5 w-3.5" /> Свернуть</>
-            : <><ChevronRight className="h-3.5 w-3.5" /> Развернуть</>}
+          {open ? (
+            <>
+              <ChevronDown className="h-3.5 w-3.5" /> Свернуть
+            </>
+          ) : (
+            <>
+              <ChevronRight className="h-3.5 w-3.5" /> Развернуть
+            </>
+          )}
         </Button>
       </CardHeader>
 
@@ -329,12 +330,12 @@ const ZapretIpListCard: React.FC<Props> = ({ disabled = false, disabledReason, r
                         Обновление из GitHub
                       </div>
                       <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                        Источник: Flowseal/zapret-discord-youtube. Загружаются актуальные
-                        списки хостов и IP-диапазонов. Файлы <code className="text-[11px]">*-user.txt</code>{' '}
-                        не затрагиваются, а прежние версии сохраняются в{' '}
-                        <code className="text-[11px]">.backup</code>.
+                        Источник: Flowseal/zapret-discord-youtube. Загружаются актуальные списки
+                        хостов и IP-диапазонов. Файлы <code className="text-xs">*-user.txt</code> не
+                        затрагиваются, а прежние версии сохраняются в{' '}
+                        <code className="text-xs">.backup</code>.
                       </p>
-                      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
+                      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                         <span>
                           Хосты: {hostEntries} записей
                           {uniqueHostEntries !== hostEntries
@@ -353,8 +354,8 @@ const ZapretIpListCard: React.FC<Props> = ({ disabled = false, disabledReason, r
                         {updating && <span className="text-primary">обновляем…</span>}
                       </div>
                       {ipsetMode && ipsetMode !== 'loaded' && (
-                        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-500/30 bg-amber-500/5 px-2 py-1.5">
-                          <span className="text-[11px] leading-relaxed text-muted-foreground">
+                        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning/30 bg-warning/5 px-2 py-1.5">
+                          <span className="text-xs leading-relaxed text-muted-foreground">
                             Режим IPSet «{ipsetModeLabel}»: скачанный IP-список сохраняется в
                             резервную копию и не применяется, пока не включён «По списку».
                           </span>
@@ -362,12 +363,16 @@ const ZapretIpListCard: React.FC<Props> = ({ disabled = false, disabledReason, r
                             <Button
                               size="sm"
                               variant="outline"
-                              onClick={() => { void enableLoadedIpSet() }}
+                              onClick={() => {
+                                void enableLoadedIpSet()
+                              }}
                               disabled={disabled || updatesBusy}
                             >
-                              {ipsetBusy
-                                ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                : <ShieldCheck className="h-3.5 w-3.5" />}
+                              {ipsetBusy ? (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              ) : (
+                                <ShieldCheck className="h-3.5 w-3.5" />
+                              )}
                               Включить «По списку»
                             </Button>
                           )}
@@ -378,30 +383,38 @@ const ZapretIpListCard: React.FC<Props> = ({ disabled = false, disabledReason, r
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => { void updateFromGithub('hosts') }}
+                        onClick={() => {
+                          void updateFromGithub('hosts')
+                        }}
                         disabled={disabled || updatesBusy}
                         title="Скачать list-general.txt, list-exclude.txt, list-google.txt и ipset-exclude.txt из репозитория Flowseal"
                       >
-                        {updating === 'hosts'
-                          ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                          : <RefreshCw className="h-3.5 w-3.5" />}
+                        {updating === 'hosts' ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <RefreshCw className="h-3.5 w-3.5" />
+                        )}
                         Списки хостов
                       </Button>
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => { void updateFromGithub('ip') }}
+                        onClick={() => {
+                          void updateFromGithub('ip')
+                        }}
                         disabled={disabled || updatesBusy}
                         title="Скачать .service/ipset-service.txt и записать его в lists/ipset-all.txt"
                       >
-                        {updating === 'ip'
-                          ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                          : <RefreshCw className="h-3.5 w-3.5" />}
+                        {updating === 'ip' ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <RefreshCw className="h-3.5 w-3.5" />
+                        )}
                         IP-список
                       </Button>
                     </div>
                   </div>
-                  <p className="mt-2 text-[11px] text-muted-foreground">
+                  <p className="mt-2 text-xs text-muted-foreground">
                     После обновления перезапустите Zapret, чтобы winws перечитал списки.
                   </p>
                 </div>
@@ -418,7 +431,7 @@ const ZapretIpListCard: React.FC<Props> = ({ disabled = false, disabledReason, r
                       <label
                         key={s.id}
                         className={cn(
-                          'flex cursor-pointer select-none items-start gap-2 rounded-md border p-2.5 transition',
+                          'flex cursor-pointer select-none items-start gap-2 rounded-lg border p-2.5 transition',
                           checked
                             ? 'border-primary bg-primary/10'
                             : 'border-border hover:bg-accent/30',
@@ -434,13 +447,11 @@ const ZapretIpListCard: React.FC<Props> = ({ disabled = false, disabledReason, r
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-sm font-medium">{s.name}</span>
-                            <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground">
+                            <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-xs font-mono text-muted-foreground">
                               {s.cidrs.length} зап.
                             </span>
                           </div>
-                          <p className="mt-0.5 text-xs text-muted-foreground">
-                            {s.description}
-                          </p>
+                          <p className="mt-0.5 text-xs text-muted-foreground">{s.description}</p>
                         </div>
                       </label>
                     )
@@ -460,13 +471,14 @@ const ZapretIpListCard: React.FC<Props> = ({ disabled = false, disabledReason, r
                   rows={4}
                   spellCheck={false}
                   className={cn(
-                    'w-full rounded-md border border-border bg-background/60 p-2 font-mono text-xs',
+                    'w-full rounded-lg border border-border bg-background/60 p-2 font-mono text-xs',
                     'placeholder:text-muted-foreground/60 focus:border-primary focus:outline-none',
                     (disabled || busy) && 'pointer-events-none opacity-50'
                   )}
                 />
-                <p className="mt-1 text-[11px] text-muted-foreground">
-                  По одному в строке. Поддерживаются домены, IPv4/IPv6 и CIDR. Невалидные строки игнорируются.
+                <p className="mt-1 text-xs text-muted-foreground">
+                  По одному в строке. Поддерживаются домены, IPv4/IPv6 и CIDR. Невалидные строки
+                  игнорируются.
                 </p>
               </div>
 
@@ -475,7 +487,7 @@ const ZapretIpListCard: React.FC<Props> = ({ disabled = false, disabledReason, r
                   <div className="mb-2 text-xs uppercase tracking-wide text-muted-foreground">
                     Текущий список (первые {snapshot.preview.length} из {snapshot.total})
                   </div>
-                  <pre className="max-h-32 overflow-auto rounded-md border border-border bg-background/40 p-2 font-mono text-[11px] leading-snug">
+                  <pre className="max-h-32 overflow-auto rounded-lg border border-border bg-background/40 p-2 font-mono text-xs leading-snug">
                     {snapshot.preview.join('\n')}
                     {snapshot.total > snapshot.preview.length ? '\n…' : ''}
                   </pre>
@@ -485,16 +497,24 @@ const ZapretIpListCard: React.FC<Props> = ({ disabled = false, disabledReason, r
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 <Button
                   size="sm"
-                  onClick={() => { void apply('append') }}
+                  onClick={() => {
+                    void apply('append')
+                  }}
                   disabled={disabled || busy || (pickedCount === 0 && custom.trim() === '')}
                 >
-                  {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <PlusCircle className="h-3.5 w-3.5" />}
+                  {busy ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <PlusCircle className="h-3.5 w-3.5" />
+                  )}
                   Добавить выбранное
                 </Button>
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => { void apply('replace') }}
+                  onClick={() => {
+                    void apply('replace')
+                  }}
                   disabled={disabled || busy || (pickedCount === 0 && custom.trim() === '')}
                   title="Перезаписать список выбранными наборами и своими IP — текущее содержимое будет удалено"
                 >
@@ -505,7 +525,9 @@ const ZapretIpListCard: React.FC<Props> = ({ disabled = false, disabledReason, r
                     <Button
                       size="sm"
                       variant="ghost"
-                      onClick={() => { void restore() }}
+                      onClick={() => {
+                        void restore()
+                      }}
                       disabled={disabled || busy}
                       title="Восстановить исходный list-general.txt (бэкап создаётся при первом изменении)"
                     >
@@ -516,9 +538,11 @@ const ZapretIpListCard: React.FC<Props> = ({ disabled = false, disabledReason, r
                   <Button
                     size="sm"
                     variant="ghost"
-                    onClick={() => { void clearAll() }}
+                    onClick={() => {
+                      void clearAll()
+                    }}
                     disabled={disabled || busy || snapshot.total === 0}
-                    className="text-red-400 hover:text-red-300"
+                    className="text-destructive hover:opacity-80"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     Очистить

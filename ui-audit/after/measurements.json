@@ -1,0 +1,1203 @@
+{
+  "generatedAt": "2026-12-04T17:22:45.293Z",
+  "pages": {
+    "home": {
+      "page": "home",
+      "viewport": {
+        "width": 1280,
+        "height": 860
+      },
+      "overflow": {
+        "docScrollWidth": 1280,
+        "innerWidth": 1280,
+        "horizontalOverflow": false
+      },
+      "titleRect": {
+        "left": 80,
+        "top": 0,
+        "width": 0,
+        "height": 56,
+        "right": 80,
+        "bottom": 56
+      },
+      "titleFontSize": "18px",
+      "contentRect": {
+        "left": 64,
+        "top": 56,
+        "width": 1216,
+        "height": 804,
+        "right": 1280,
+        "bottom": 860
+      },
+      "firstCard": null,
+      "titleToCardLeft": null,
+      "cardLefts": [],
+      "cardRights": [],
+      "cardWidths": [],
+      "cardGaps": [],
+      "cardRadius": [],
+      "cardPaddingTop": [],
+      "cardInnerGap": [],
+      "buttonHeights": [
+        [
+          "32",
+          5
+        ]
+      ],
+      "buttonRadii": [
+        [
+          "10px",
+          5
+        ]
+      ],
+      "inputHeights": [],
+      "inputRadii": [],
+      "fontSizes": [
+        [
+          "16px",
+          22
+        ],
+        [
+          "14px",
+          7
+        ],
+        [
+          "12px",
+          6
+        ]
+      ],
+      "modalOffset": {
+        "x": 0,
+        "y": 0,
+        "panelWidth": 560
+      },
+      "scrollbarWidth": 0
+    },
+    "telegram": {
+      "page": "telegram",
+      "viewport": {
+        "width": 1280,
+        "height": 860
+      },
+      "overflow": {
+        "docScrollWidth": 1280,
+        "innerWidth": 1280,
+        "horizontalOverflow": false
+      },
+      "titleRect": {
+        "left": 80,
+        "top": 0,
+        "width": 74.86,
+        "height": 56,
+        "right": 154.86,
+        "bottom": 56
+      },
+      "titleFontSize": "18px",
+      "contentRect": {
+        "left": 64,
+        "top": 56,
+        "width": 1216,
+        "height": 804,
+        "right": 1280,
+        "bottom": 860
+      },
+      "firstCard": {
+        "left": 80,
+        "top": 254,
+        "width": 1176,
+        "height": 170,
+        "right": 1256,
+        "bottom": 424
+      },
+      "titleToCardLeft": 0,
+      "cardLefts": [
+        80
+      ],
+      "cardRights": [
+        1256
+      ],
+      "cardWidths": [
+        1176
+      ],
+      "cardGaps": [
+        16
+      ],
+      "cardRadius": [
+        "14px"
+      ],
+      "cardPaddingTop": [
+        "24px"
+      ],
+      "cardInnerGap": [
+        "24px"
+      ],
+      "buttonHeights": [
+        [
+          "36",
+          5
+        ],
+        [
+          "32",
+          2
+        ]
+      ],
+      "buttonRadii": [
+        [
+          "10px",
+          7
+        ]
+      ],
+      "inputHeights": [
+        [
+          "36",
+          4
+        ]
+      ],
+      "inputRadii": [
+        [
+          "10px",
+          4
+        ]
+      ],
+      "fontSizes": [
+        [
+          "12px",
+          12
+        ],
+        [
+          "14px",
+          6
+        ],
+        [
+          "16px",
+          3
+        ],
+        [
+          "18px",
+          1
+        ]
+      ],
+      "modalOffset": {
+        "x": 0,
+        "y": 0,
+        "panelWidth": 560
+      },
+      "scrollbarWidth": 0
+    },
+    "zapret": {
+      "page": "zapret",
+      "viewport": {
+        "width": 1280,
+        "height": 860
+      },
+      "overflow": {
+        "docScrollWidth": 1280,
+        "innerWidth": 1280,
+        "horizontalOverflow": false
+      },
+      "titleRect": {
+        "left": 80,
+        "top": 0,
+        "width": 53.39,
+        "height": 56,
+        "right": 133.39,
+        "bottom": 56
+      },
+      "titleFontSize": "18px",
+      "contentRect": {
+        "left": 64,
+        "top": 56,
+        "width": 1216,
+        "height": 804,
+        "right": 1280,
+        "bottom": 860
+      },
+      "firstCard": {
+        "left": 80,
+        "top": 270,
+        "width": 1176,
+        "height": 1682,
+        "right": 1256,
+        "bottom": 1952
+      },
+      "titleToCardLeft": 0,
+      "cardLefts": [
+        80
+      ],
+      "cardRights": [
+        1256
+      ],
+      "cardWidths": [
+        1176
+      ],
+      "cardGaps": [],
+      "cardRadius": [
+        "14px"
+      ],
+      "cardPaddingTop": [
+        "24px"
+      ],
+      "cardInnerGap": [
+        "24px"
+      ],
+      "buttonHeights": [
+        [
+          "32",
+          3
+        ]
+      ],
+      "buttonRadii": [
+        [
+          "10px",
+          3
+        ]
+      ],
+      "inputHeights": [],
+      "inputRadii": [],
+      "fontSizes": [
+        [
+          "12px",
+          30
+        ],
+        [
+          "14px",
+          26
+        ],
+        [
+          "16px",
+          3
+        ],
+        [
+          "18px",
+          1
+        ]
+      ],
+      "modalOffset": {
+        "x": 0,
+        "y": 0,
+        "panelWidth": 560
+      },
+      "scrollbarWidth": 0
+    },
+    "hosts": {
+      "page": "hosts",
+      "viewport": {
+        "width": 1280,
+        "height": 860
+      },
+      "overflow": {
+        "docScrollWidth": 1280,
+        "innerWidth": 1280,
+        "horizontalOverflow": false
+      },
+      "titleRect": {
+        "left": 80,
+        "top": 0,
+        "width": 126,
+        "height": 56,
+        "right": 206,
+        "bottom": 56
+      },
+      "titleFontSize": "18px",
+      "contentRect": {
+        "left": 64,
+        "top": 56,
+        "width": 1216,
+        "height": 804,
+        "right": 1280,
+        "bottom": 860
+      },
+      "firstCard": {
+        "left": 80,
+        "top": 56,
+        "width": 1176,
+        "height": 211,
+        "right": 1256,
+        "bottom": 267
+      },
+      "titleToCardLeft": 0,
+      "cardLefts": [
+        80
+      ],
+      "cardRights": [
+        1256
+      ],
+      "cardWidths": [
+        1176
+      ],
+      "cardGaps": [
+        16,
+        16,
+        16
+      ],
+      "cardRadius": [
+        "14px"
+      ],
+      "cardPaddingTop": [
+        "24px"
+      ],
+      "cardInnerGap": [
+        "24px"
+      ],
+      "buttonHeights": [
+        [
+          "32",
+          8
+        ]
+      ],
+      "buttonRadii": [
+        [
+          "10px",
+          8
+        ]
+      ],
+      "inputHeights": [
+        [
+          "32",
+          1
+        ]
+      ],
+      "inputRadii": [
+        [
+          "10px",
+          1
+        ]
+      ],
+      "fontSizes": [
+        [
+          "12px",
+          134
+        ],
+        [
+          "14px",
+          119
+        ],
+        [
+          "16px",
+          4
+        ],
+        [
+          "18px",
+          1
+        ],
+        [
+          "30px",
+          1
+        ]
+      ],
+      "modalOffset": {
+        "x": 0,
+        "y": 0,
+        "panelWidth": 560
+      },
+      "scrollbarWidth": 0
+    },
+    "settings": {
+      "page": "settings",
+      "viewport": {
+        "width": 1280,
+        "height": 860
+      },
+      "overflow": {
+        "docScrollWidth": 1280,
+        "innerWidth": 1280,
+        "horizontalOverflow": false
+      },
+      "titleRect": {
+        "left": 80,
+        "top": 0,
+        "width": 91.56,
+        "height": 56,
+        "right": 171.56,
+        "bottom": 56
+      },
+      "titleFontSize": "18px",
+      "contentRect": {
+        "left": 64,
+        "top": 56,
+        "width": 1216,
+        "height": 804,
+        "right": 1280,
+        "bottom": 860
+      },
+      "firstCard": {
+        "left": 80,
+        "top": 56,
+        "width": 1176,
+        "height": 158,
+        "right": 1256,
+        "bottom": 214
+      },
+      "titleToCardLeft": 0,
+      "cardLefts": [
+        80
+      ],
+      "cardRights": [
+        1256
+      ],
+      "cardWidths": [
+        1176
+      ],
+      "cardGaps": [
+        16,
+        16,
+        16,
+        16,
+        16
+      ],
+      "cardRadius": [
+        "14px"
+      ],
+      "cardPaddingTop": [
+        "24px"
+      ],
+      "cardInnerGap": [
+        "24px"
+      ],
+      "buttonHeights": [
+        [
+          "32",
+          4
+        ]
+      ],
+      "buttonRadii": [
+        [
+          "10px",
+          4
+        ]
+      ],
+      "inputHeights": [],
+      "inputRadii": [],
+      "fontSizes": [
+        [
+          "14px",
+          17
+        ],
+        [
+          "12px",
+          12
+        ],
+        [
+          "16px",
+          6
+        ],
+        [
+          "18px",
+          1
+        ]
+      ],
+      "modalOffset": {
+        "x": 0,
+        "y": 0,
+        "panelWidth": 560
+      },
+      "scrollbarWidth": 0
+    },
+    "logs": {
+      "page": "logs",
+      "viewport": {
+        "width": 1280,
+        "height": 860
+      },
+      "overflow": {
+        "docScrollWidth": 1280,
+        "innerWidth": 1280,
+        "horizontalOverflow": false
+      },
+      "titleRect": {
+        "left": 80,
+        "top": 0,
+        "width": 41.28,
+        "height": 56,
+        "right": 121.28,
+        "bottom": 56
+      },
+      "titleFontSize": "18px",
+      "contentRect": {
+        "left": 64,
+        "top": 56,
+        "width": 1216,
+        "height": 804,
+        "right": 1280,
+        "bottom": 860
+      },
+      "firstCard": null,
+      "titleToCardLeft": null,
+      "cardLefts": [],
+      "cardRights": [],
+      "cardWidths": [],
+      "cardGaps": [],
+      "cardRadius": [],
+      "cardPaddingTop": [],
+      "cardInnerGap": [],
+      "buttonHeights": [
+        [
+          "32",
+          6
+        ]
+      ],
+      "buttonRadii": [
+        [
+          "10px",
+          6
+        ]
+      ],
+      "inputHeights": [
+        [
+          "32",
+          1
+        ]
+      ],
+      "inputRadii": [
+        [
+          "10px",
+          1
+        ]
+      ],
+      "fontSizes": [
+        [
+          "14px",
+          5
+        ],
+        [
+          "18px",
+          1
+        ],
+        [
+          "12px",
+          1
+        ]
+      ],
+      "modalOffset": {
+        "x": 0,
+        "y": 0,
+        "panelWidth": 560
+      },
+      "scrollbarWidth": 0
+    },
+    "about": {
+      "page": "about",
+      "viewport": {
+        "width": 1280,
+        "height": 860
+      },
+      "overflow": {
+        "docScrollWidth": 1280,
+        "innerWidth": 1280,
+        "horizontalOverflow": false
+      },
+      "titleRect": {
+        "left": 80,
+        "top": 0,
+        "width": 113.5,
+        "height": 56,
+        "right": 193.5,
+        "bottom": 56
+      },
+      "titleFontSize": "18px",
+      "contentRect": {
+        "left": 64,
+        "top": 56,
+        "width": 1216,
+        "height": 804,
+        "right": 1280,
+        "bottom": 860
+      },
+      "firstCard": {
+        "left": 80,
+        "top": 56,
+        "width": 1176,
+        "height": 379.5,
+        "right": 1256,
+        "bottom": 435.5
+      },
+      "titleToCardLeft": 0,
+      "cardLefts": [
+        80
+      ],
+      "cardRights": [
+        1256
+      ],
+      "cardWidths": [
+        1176
+      ],
+      "cardGaps": [
+        16
+      ],
+      "cardRadius": [
+        "14px"
+      ],
+      "cardPaddingTop": [
+        "24px"
+      ],
+      "cardInnerGap": [
+        "24px"
+      ],
+      "buttonHeights": [],
+      "buttonRadii": [],
+      "inputHeights": [],
+      "inputRadii": [],
+      "fontSizes": [
+        [
+          "14px",
+          10
+        ],
+        [
+          "16px",
+          2
+        ],
+        [
+          "12px",
+          2
+        ],
+        [
+          "18px",
+          1
+        ]
+      ],
+      "modalOffset": {
+        "x": 0,
+        "y": 0,
+        "panelWidth": 560
+      },
+      "scrollbarWidth": 0
+    },
+    "home@768": {
+      "page": "home@768",
+      "viewport": {
+        "width": 768,
+        "height": 900
+      },
+      "overflow": {
+        "docScrollWidth": 768,
+        "innerWidth": 768,
+        "horizontalOverflow": false
+      },
+      "titleRect": {
+        "left": 80,
+        "top": 0,
+        "width": 0,
+        "height": 56,
+        "right": 80,
+        "bottom": 56
+      },
+      "titleFontSize": "18px",
+      "contentRect": {
+        "left": 64,
+        "top": 56,
+        "width": 704,
+        "height": 844,
+        "right": 768,
+        "bottom": 900
+      },
+      "firstCard": null,
+      "titleToCardLeft": null,
+      "cardLefts": [],
+      "cardRights": [],
+      "cardWidths": [],
+      "cardGaps": [],
+      "cardRadius": [],
+      "cardPaddingTop": [],
+      "cardInnerGap": [],
+      "buttonHeights": [
+        [
+          "32",
+          5
+        ]
+      ],
+      "buttonRadii": [
+        [
+          "10px",
+          5
+        ]
+      ],
+      "inputHeights": [],
+      "inputRadii": [],
+      "fontSizes": [
+        [
+          "16px",
+          22
+        ],
+        [
+          "14px",
+          7
+        ],
+        [
+          "12px",
+          6
+        ]
+      ],
+      "modalOffset": {
+        "x": 0,
+        "y": 0,
+        "panelWidth": 560
+      },
+      "scrollbarWidth": 0
+    },
+    "zapret@768": {
+      "page": "zapret@768",
+      "viewport": {
+        "width": 768,
+        "height": 900
+      },
+      "overflow": {
+        "docScrollWidth": 768,
+        "innerWidth": 768,
+        "horizontalOverflow": false
+      },
+      "titleRect": {
+        "left": 80,
+        "top": 0,
+        "width": 53.39,
+        "height": 56,
+        "right": 133.39,
+        "bottom": 56
+      },
+      "titleFontSize": "18px",
+      "contentRect": {
+        "left": 64,
+        "top": 56,
+        "width": 704,
+        "height": 844,
+        "right": 768,
+        "bottom": 900
+      },
+      "firstCard": {
+        "left": 80,
+        "top": 270,
+        "width": 664,
+        "height": 1682,
+        "right": 744,
+        "bottom": 1952
+      },
+      "titleToCardLeft": 0,
+      "cardLefts": [
+        80
+      ],
+      "cardRights": [
+        744
+      ],
+      "cardWidths": [
+        664
+      ],
+      "cardGaps": [],
+      "cardRadius": [
+        "14px"
+      ],
+      "cardPaddingTop": [
+        "24px"
+      ],
+      "cardInnerGap": [
+        "24px"
+      ],
+      "buttonHeights": [
+        [
+          "32",
+          3
+        ]
+      ],
+      "buttonRadii": [
+        [
+          "10px",
+          3
+        ]
+      ],
+      "inputHeights": [],
+      "inputRadii": [],
+      "fontSizes": [
+        [
+          "12px",
+          30
+        ],
+        [
+          "14px",
+          26
+        ],
+        [
+          "16px",
+          3
+        ],
+        [
+          "18px",
+          1
+        ]
+      ],
+      "modalOffset": {
+        "x": 0,
+        "y": 0,
+        "panelWidth": 560
+      },
+      "scrollbarWidth": 0
+    },
+    "settings@768": {
+      "page": "settings@768",
+      "viewport": {
+        "width": 768,
+        "height": 900
+      },
+      "overflow": {
+        "docScrollWidth": 768,
+        "innerWidth": 768,
+        "horizontalOverflow": false
+      },
+      "titleRect": {
+        "left": 80,
+        "top": 0,
+        "width": 91.56,
+        "height": 56,
+        "right": 171.56,
+        "bottom": 56
+      },
+      "titleFontSize": "18px",
+      "contentRect": {
+        "left": 64,
+        "top": 56,
+        "width": 704,
+        "height": 844,
+        "right": 768,
+        "bottom": 900
+      },
+      "firstCard": {
+        "left": 80,
+        "top": 56,
+        "width": 664,
+        "height": 158,
+        "right": 744,
+        "bottom": 214
+      },
+      "titleToCardLeft": 0,
+      "cardLefts": [
+        80
+      ],
+      "cardRights": [
+        744
+      ],
+      "cardWidths": [
+        664
+      ],
+      "cardGaps": [
+        16,
+        16,
+        16,
+        16,
+        16
+      ],
+      "cardRadius": [
+        "14px"
+      ],
+      "cardPaddingTop": [
+        "24px"
+      ],
+      "cardInnerGap": [
+        "24px"
+      ],
+      "buttonHeights": [
+        [
+          "32",
+          4
+        ]
+      ],
+      "buttonRadii": [
+        [
+          "10px",
+          4
+        ]
+      ],
+      "inputHeights": [],
+      "inputRadii": [],
+      "fontSizes": [
+        [
+          "14px",
+          17
+        ],
+        [
+          "12px",
+          12
+        ],
+        [
+          "16px",
+          6
+        ],
+        [
+          "18px",
+          1
+        ]
+      ],
+      "modalOffset": {
+        "x": 0,
+        "y": 0,
+        "panelWidth": 560
+      },
+      "scrollbarWidth": 0
+    },
+    "home@375": {
+      "page": "home@375",
+      "viewport": {
+        "width": 375,
+        "height": 900
+      },
+      "overflow": {
+        "docScrollWidth": 375,
+        "innerWidth": 375,
+        "horizontalOverflow": false
+      },
+      "titleRect": {
+        "left": 16,
+        "top": 0,
+        "width": 0,
+        "height": 56,
+        "right": 16,
+        "bottom": 56
+      },
+      "titleFontSize": "18px",
+      "contentRect": {
+        "left": 0,
+        "top": 56,
+        "width": 375,
+        "height": 844,
+        "right": 375,
+        "bottom": 900
+      },
+      "firstCard": null,
+      "titleToCardLeft": null,
+      "cardLefts": [],
+      "cardRights": [],
+      "cardWidths": [],
+      "cardGaps": [],
+      "cardRadius": [],
+      "cardPaddingTop": [],
+      "cardInnerGap": [],
+      "buttonHeights": [
+        [
+          "32",
+          5
+        ]
+      ],
+      "buttonRadii": [
+        [
+          "10px",
+          5
+        ]
+      ],
+      "inputHeights": [],
+      "inputRadii": [],
+      "fontSizes": [
+        [
+          "16px",
+          22
+        ],
+        [
+          "14px",
+          7
+        ],
+        [
+          "12px",
+          6
+        ]
+      ],
+      "modalOffset": {
+        "x": 0,
+        "y": 0,
+        "panelWidth": 343
+      },
+      "scrollbarWidth": 0
+    },
+    "zapret@375": {
+      "page": "zapret@375",
+      "viewport": {
+        "width": 375,
+        "height": 900
+      },
+      "overflow": {
+        "docScrollWidth": 375,
+        "innerWidth": 375,
+        "horizontalOverflow": false
+      },
+      "titleRect": {
+        "left": 16,
+        "top": 0,
+        "width": 53.39,
+        "height": 56,
+        "right": 69.39,
+        "bottom": 56
+      },
+      "titleFontSize": "18px",
+      "contentRect": {
+        "left": 0,
+        "top": 56,
+        "width": 375,
+        "height": 844,
+        "right": 375,
+        "bottom": 900
+      },
+      "firstCard": {
+        "left": 16,
+        "top": 378,
+        "width": 335,
+        "height": 1682,
+        "right": 351,
+        "bottom": 2060
+      },
+      "titleToCardLeft": 0,
+      "cardLefts": [
+        16
+      ],
+      "cardRights": [
+        351
+      ],
+      "cardWidths": [
+        335
+      ],
+      "cardGaps": [],
+      "cardRadius": [
+        "14px"
+      ],
+      "cardPaddingTop": [
+        "24px"
+      ],
+      "cardInnerGap": [
+        "24px"
+      ],
+      "buttonHeights": [
+        [
+          "32",
+          3
+        ]
+      ],
+      "buttonRadii": [
+        [
+          "10px",
+          3
+        ]
+      ],
+      "inputHeights": [],
+      "inputRadii": [],
+      "fontSizes": [
+        [
+          "12px",
+          30
+        ],
+        [
+          "14px",
+          26
+        ],
+        [
+          "16px",
+          3
+        ],
+        [
+          "18px",
+          1
+        ]
+      ],
+      "modalOffset": {
+        "x": 0,
+        "y": 0,
+        "panelWidth": 343
+      },
+      "scrollbarWidth": 0
+    },
+    "settings@375": {
+      "page": "settings@375",
+      "viewport": {
+        "width": 375,
+        "height": 900
+      },
+      "overflow": {
+        "docScrollWidth": 375,
+        "innerWidth": 375,
+        "horizontalOverflow": false
+      },
+      "titleRect": {
+        "left": 16,
+        "top": 0,
+        "width": 91.56,
+        "height": 56,
+        "right": 107.56,
+        "bottom": 56
+      },
+      "titleFontSize": "18px",
+      "contentRect": {
+        "left": 0,
+        "top": 56,
+        "width": 375,
+        "height": 844,
+        "right": 375,
+        "bottom": 900
+      },
+      "firstCard": {
+        "left": 16,
+        "top": 56,
+        "width": 335,
+        "height": 158,
+        "right": 351,
+        "bottom": 214
+      },
+      "titleToCardLeft": 0,
+      "cardLefts": [
+        16
+      ],
+      "cardRights": [
+        351
+      ],
+      "cardWidths": [
+        335
+      ],
+      "cardGaps": [
+        16,
+        16,
+        16,
+        16,
+        16
+      ],
+      "cardRadius": [
+        "14px"
+      ],
+      "cardPaddingTop": [
+        "24px"
+      ],
+      "cardInnerGap": [
+        "24px"
+      ],
+      "buttonHeights": [
+        [
+          "32",
+          4
+        ]
+      ],
+      "buttonRadii": [
+        [
+          "10px",
+          4
+        ]
+      ],
+      "inputHeights": [],
+      "inputRadii": [],
+      "fontSizes": [
+        [
+          "14px",
+          17
+        ],
+        [
+          "12px",
+          12
+        ],
+        [
+          "16px",
+          6
+        ],
+        [
+          "18px",
+          1
+        ]
+      ],
+      "modalOffset": {
+        "x": 0,
+        "y": 0,
+        "panelWidth": 343
+      },
+      "scrollbarWidth": 0
+    }
+  },
+  "uilintProbe": null
+}

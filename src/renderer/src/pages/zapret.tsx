@@ -1,14 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import {
-  Loader2,
-  FlaskConical,
-  CheckCircle2,
-  XCircle,
-  RefreshCw,
-  ChevronDown
-} from 'lucide-react'
+import { Loader2, FlaskConical, CheckCircle2, XCircle, ChevronDown } from 'lucide-react'
 import { useZapretStore } from '@renderer/store/zapret-store'
 import { useZapretTestStore } from '@renderer/store/zapret-test-store'
 import {
@@ -25,8 +18,10 @@ import { zapretPatch } from '@renderer/lib/config-patch'
 import { updateBannerVisible } from '@renderer/lib/update-check'
 import { Card, CardContent, CardHeader, CardTitle } from '@renderer/components/ui/card'
 import { Button } from '@renderer/components/ui/button'
+import { Badge } from '@renderer/components/ui/badge'
+import { Alert } from '@renderer/components/ui/alert'
 import ZapretIcon from '@renderer/components/zapret-icon'
-import { cn, BUNDLED_ZAPRET_VERSION, POWER_ON_BANNER_STYLE, POWER_OFF_BANNER_STYLE } from '@renderer/lib/utils'
+import { cn, BUNDLED_ZAPRET_VERSION, POWER_ON_BANNER_STYLE } from '@renderer/lib/utils'
 import BasePage from '@renderer/components/base/base-page'
 import SwitcherCard from '@renderer/components/switcher-card'
 import UpdateBanner from '@renderer/components/update-banner'
@@ -38,7 +33,9 @@ import ZapretFakesCard from '@renderer/components/zapret-fakes-card'
 const Zapret: React.FC = () => {
   const status = useZapretStore((s) => s.status)
   const { appConfig, patchAppConfig } = useAppConfig()
-  const [strategies, setStrategies] = useState<{ file: string; title: string; description: string }[]>([])
+  const [strategies, setStrategies] = useState<
+    { file: string; title: string; description: string }[]
+  >([])
   const [bundleRefreshKey, setBundleRefreshKey] = useState(0)
   const zapret = appConfig?.zapret
   const active = zapret?.activeStrategy
@@ -68,6 +65,9 @@ const Zapret: React.FC = () => {
   const testReport = reportIsStale ? null : storedReport
   const [cancelling, setCancelling] = useState(false)
   const [expandedStrategy, setExpandedStrategy] = useState<string | null>(null)
+  // Rare Zapret tools (network filters, maintenance, fakes, IP list) live
+  // behind one disclosure so the page opens on status + strategies.
+  const [showAdvanced, setShowAdvanced] = useState(false)
 
   const refreshStrategies = useCallback(async (): Promise<
     { file: string; title: string; description: string }[]
@@ -175,28 +175,6 @@ const Zapret: React.FC = () => {
     void updateCheck.dismiss()
   }
 
-  // Manual "check now" — the automatic check stays silent on network errors,
-  // so users need an explicit action that reports what happened.
-  const checkNow = async (): Promise<void> => {
-    try {
-      const fresh = await updateCheck.check()
-      if (fresh.hasUpdate && fresh.tag) {
-        toast.info(`Доступно обновление Zapret v${fresh.latest}`, {
-          description: 'Нажмите «Обновить» в баннере выше.'
-        })
-      } else {
-        toast.success('У вас последняя версия Zapret', {
-          description: `v${fresh.installed ?? BUNDLED_ZAPRET_VERSION}`,
-          style: POWER_ON_BANNER_STYLE
-        })
-      }
-    } catch (e) {
-      toast.error('Не удалось проверить обновления', {
-        description: e instanceof Error ? e.message : String(e)
-      })
-    }
-  }
-
   const pickStrategy = async (file: string): Promise<void> => {
     // Defensive: if the user manages to click a disabled strategy via
     // keyboard or a stale render, drop the request silently.
@@ -245,7 +223,9 @@ const Zapret: React.FC = () => {
             kind="zapret"
             info={updateInfo}
             installing={installing}
-            onInstall={() => { void installUpdate() }}
+            onInstall={() => {
+              void installUpdate()
+            }}
             onDismiss={dismissUpdate}
           />
         )}
@@ -276,313 +256,334 @@ const Zapret: React.FC = () => {
           }
         />
 
-        <div className="flex items-center justify-between gap-3 rounded-lg border border-stroke bg-card/40 px-4 py-2">
-          <div className="flex min-w-0 flex-col">
-            <span className="text-sm">Обновления Zapret</span>
-            <span className="text-xs text-muted-foreground truncate">
-              v{zapret?.installedVersion ?? updateInfo?.installed ?? BUNDLED_ZAPRET_VERSION} ·
-              проверка через GitHub (с резервным зеркалом)
-            </span>
-          </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={updateCheck.checking}
-            onClick={() => { void checkNow() }}
+        <Card>
+          <CardHeader
+            className={cn(
+              'flex flex-row items-center justify-between gap-3 space-y-0',
+              isTestRunning && 'flex-col items-stretch gap-3 sm:flex-row sm:items-center'
+            )}
           >
-            {updateCheck.checking
-              ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              : <RefreshCw className="h-3.5 w-3.5" />}
-            Проверить
-          </Button>
-        </div>
-
-      <ZapretNetworkCard
-        refreshKey={bundleRefreshKey}
-        disabled={isTestRunning || status.state === 'starting' || status.state === 'stopping'}
-        disabledReason={
-          isTestRunning
-            ? 'Идёт тестирование стратегий — настройки фильтров временно недоступны'
-            : 'Подождите завершения переключения Zapret'
-        }
-      />
-
-      <ZapretMaintenanceCard
-        refreshKey={bundleRefreshKey}
-        disabled={isTestRunning || status.state === 'starting' || status.state === 'stopping'}
-        disabledReason={
-          isTestRunning
-            ? 'Идёт тестирование стратегий — обслуживание временно недоступно'
-            : 'Подождите завершения переключения Zapret'
-        }
-      />
-
-      <ZapretFakesCard
-        refreshKey={bundleRefreshKey}
-        disabled={isTestRunning || status.state === 'starting' || status.state === 'stopping'}
-        disabledReason={
-          isTestRunning
-            ? 'Идёт тестирование стратегий — замена фейков временно недоступна'
-            : 'Подождите завершения переключения Zapret'
-        }
-      />
-
-      <ZapretIpListCard
-        refreshKey={bundleRefreshKey}
-        disabled={isTestRunning || status.state === 'starting' || status.state === 'stopping'}
-        disabledReason={
-          isTestRunning
-            ? 'Идёт тестирование стратегий — управление списком временно недоступно'
-            : 'Подождите завершения переключения Zapret'
-        }
-      />
-
-      <Card>
-        <CardHeader
-          className={cn(
-            'flex flex-row items-center justify-between gap-3 space-y-0',
-            isTestRunning && 'flex-col items-stretch gap-3 sm:flex-row sm:items-center'
-          )}
-        >
-          {isTestRunning ? (
-            // Inline progress bar replacing the title row during testing.
-            <div className="flex flex-1 min-w-0 items-center gap-3">
-              <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" />
-              <div className="min-w-0 flex-1">
-                <div className="text-sm font-medium leading-tight">
-                  Идёт тестирование стратегий под вас. Пожалуйста подождите...
+            {isTestRunning ? (
+              // Inline progress bar replacing the title row during testing.
+              <div className="flex flex-1 min-w-0 items-center gap-3">
+                <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" />
+                <div className="min-w-0 flex-1">
+                  <div className="text-sm font-medium leading-tight">
+                    Идёт тестирование стратегий под вас. Пожалуйста подождите...
+                  </div>
+                  <div className="text-xs text-muted-foreground mt-0.5">
+                    После завершения тестирования придёт уведомление в приложении.
+                    {testProgress && testProgress.total ? (
+                      <>
+                        {' '}
+                        Стратегия{' '}
+                        <span className="font-mono">
+                          {testProgress.current ?? 0}/{testProgress.total}
+                        </span>
+                        {testProgress.strategy ? (
+                          <>
+                            {' — '}
+                            <span className="font-mono">{testProgress.strategy}</span>
+                          </>
+                        ) : null}
+                      </>
+                    ) : null}
+                  </div>
                 </div>
-                <div className="text-xs text-muted-foreground mt-0.5">
-                  После завершения тестирования придёт уведомление в приложении.
-                  {testProgress && testProgress.total ? (
-                    <>
-                      {' '}
-                      Стратегия{' '}
-                      <span className="font-mono">
-                        {testProgress.current ?? 0}/{testProgress.total}
-                      </span>
-                      {testProgress.strategy ? (
-                        <>
-                          {' — '}
-                          <span className="font-mono">{testProgress.strategy}</span>
-                        </>
-                      ) : null}
-                    </>
-                  ) : null}
-                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    void cancelTest()
+                  }}
+                  disabled={cancelling}
+                  className="shrink-0"
+                  title="Остановить перебор стратегий и вернуть прежнюю"
+                >
+                  {cancelling ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <XCircle className="h-3.5 w-3.5" />
+                  )}
+                  Отменить тест
+                </Button>
               </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => { void cancelTest() }}
-                disabled={cancelling}
-                className="shrink-0"
-                title="Остановить перебор стратегий и вернуть прежнюю"
-              >
-                {cancelling
-                  ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  : <XCircle className="h-3.5 w-3.5" />}
-                Отменить тест
-              </Button>
-            </div>
-          ) : (
-            <>
-              <CardTitle className="flex items-center gap-2">
-                Стратегии
-                {testReport ? (
-                  <span className="text-xs font-normal text-muted-foreground">
-                    {Object.values(testReport.results).filter((r) => r.passed).length}
-                    {' / '}
-                    {Object.keys(testReport.results).length} рабочих
-                  </span>
-                ) : null}
-              </CardTitle>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={startTest}
-                disabled={strategies.length === 0 || installing}
-                title={
-                  installing
-                    ? 'Устанавливаем обновление — тест стратегий временно недоступен'
-                    : undefined
-                }
-                className="shrink-0"
-              >
-                <FlaskConical className="h-3.5 w-3.5" />
-                {testReport ? 'Перетестировать' : 'Запустить тест'}
-              </Button>
-            </>
-          )}
-        </CardHeader>
-        <CardContent className="space-y-2">
-          {strategies.length === 0 && (
-            <p className="text-sm text-muted-foreground">
-              Сборка Zapret не найдена. Переустановите SkipNet или нажмите «Обновить»
-              в баннере обновления выше — стратегии поставляются во встроенной папке{' '}
-              <code className="text-xs">resources\zapret</code>.
-            </p>
-          )}
-          {strategies.map((s) => {
-            const result = testReport?.results[s.file]
-            // 0 successful HTTP/TLS checks means the strategy never passed
-            // traffic on this network, so it stays unselectable like before.
-            const isFailed = !!result && result.tested && !result.passed
-            const isPassed = !!result && result.tested && result.passed
-            const isBest = !!result && result.passed && testReport?.bestStrategy === s.file
-            const disabled = isFailed || isTestRunning || installing
-            const pingTotal = result ? result.pingOkCount + result.pingFailCount : 0
-            const expanded = expandedStrategy === s.file
-            return (
-              <div
-                key={s.file}
-                className={cn(
-                  'rounded-md border transition',
-                  active === s.file
-                    ? 'border-primary bg-primary/10'
-                    : 'border-border',
-                  disabled && 'opacity-40 grayscale'
-                )}
-              >
-                <div className="flex items-stretch">
-                  <button
-                    onClick={() => { void pickStrategy(s.file) }}
-                    disabled={disabled}
-                    aria-disabled={disabled}
-                    title={
-                      isFailed
-                        ? `Не прошла тест: HTTP ${result?.okCount ?? 0}/${result?.totalCount ?? 0}. Нажмите «Перетестировать», чтобы повторить проверку.`
-                        : isTestRunning
-                          ? 'Тестирование стратегий — подождите окончания.'
-                          : undefined
-                    }
-                    className={cn(
-                      'group relative min-w-0 flex-1 text-left p-3 rounded-md transition',
-                      !disabled && 'hover:bg-accent/30',
-                      disabled && 'cursor-not-allowed pointer-events-none'
-                    )}
-                  >
-                    <div className="flex items-center gap-2">
-                      <div className="min-w-0 flex-1">
-                        <div className="font-medium text-sm flex items-center gap-2">
-                          <span className="truncate">{s.title}</span>
-                          {isBest && (
-                            <span className="shrink-0 text-[10px] uppercase tracking-wide font-semibold rounded px-1.5 py-0.5 bg-primary/20 text-primary">
-                              лучшая
-                            </span>
-                          )}
-                        </div>
-                        {s.description && (
-                          <div className="text-xs text-muted-foreground mt-0.5">{s.description}</div>
-                        )}
-                        {result ? (
-                          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground font-mono">
-                            <span>
-                              HTTP {result.okCount}/{result.totalCount}
-                            </span>
-                            <span>· ping {result.pingOkCount}/{pingTotal}</span>
-                            {result.unsupportedCount > 0 && (
-                              <span className="text-amber-400">UNSUP {result.unsupportedCount}</span>
-                            )}
-                            {result.errorCount > 0 && (
-                              <span className="text-red-400">ERR {result.errorCount}</span>
+            ) : (
+              <>
+                <CardTitle className="flex items-center gap-2">
+                  Стратегии
+                  {testReport ? (
+                    <span className="text-xs font-normal text-muted-foreground">
+                      {Object.values(testReport.results).filter((r) => r.passed).length}
+                      {' / '}
+                      {Object.keys(testReport.results).length} рабочих
+                    </span>
+                  ) : null}
+                </CardTitle>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={startTest}
+                  disabled={strategies.length === 0 || installing}
+                  title={
+                    installing
+                      ? 'Устанавливаем обновление — тест стратегий временно недоступен'
+                      : undefined
+                  }
+                  className="shrink-0"
+                >
+                  <FlaskConical className="h-3.5 w-3.5" />
+                  {testReport ? 'Перетестировать' : 'Запустить тест'}
+                </Button>
+              </>
+            )}
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {strategies.length === 0 && (
+              <p className="text-sm text-muted-foreground">
+                Сборка Zapret не найдена. Переустановите SkipNet или нажмите «Обновить» в баннере
+                обновления выше — стратегии поставляются во встроенной папке{' '}
+                <code className="text-xs">resources\zapret</code>.
+              </p>
+            )}
+            {strategies.map((s) => {
+              const result = testReport?.results[s.file]
+              // 0 successful HTTP/TLS checks means the strategy never passed
+              // traffic on this network, so it stays unselectable like before.
+              const isFailed = !!result && result.tested && !result.passed
+              const isPassed = !!result && result.tested && result.passed
+              const isBest = !!result && result.passed && testReport?.bestStrategy === s.file
+              const disabled = isFailed || isTestRunning || installing
+              const pingTotal = result ? result.pingOkCount + result.pingFailCount : 0
+              const expanded = expandedStrategy === s.file
+              return (
+                <div
+                  key={s.file}
+                  className={cn(
+                    'rounded-md border transition',
+                    active === s.file ? 'border-primary bg-primary/10' : 'border-border',
+                    disabled && 'opacity-40 grayscale'
+                  )}
+                >
+                  <div className="flex items-stretch">
+                    <button
+                      onClick={() => {
+                        void pickStrategy(s.file)
+                      }}
+                      disabled={disabled}
+                      aria-disabled={disabled}
+                      title={
+                        isFailed
+                          ? `Не прошла тест: HTTP ${result?.okCount ?? 0}/${result?.totalCount ?? 0}. Нажмите «Перетестировать», чтобы повторить проверку.`
+                          : isTestRunning
+                            ? 'Тестирование стратегий — подождите окончания.'
+                            : undefined
+                      }
+                      className={cn(
+                        'group relative min-w-0 flex-1 rounded-lg p-3 text-left transition outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke',
+                        !disabled && 'hover:bg-accent/30',
+                        disabled && 'cursor-not-allowed pointer-events-none'
+                      )}
+                    >
+                      <div className="flex items-center gap-2">
+                        <div className="min-w-0 flex-1">
+                          <div className="font-medium text-sm flex items-center gap-2">
+                            <span className="truncate">{s.title}</span>
+                            {isBest && (
+                              <Badge tone="primary" className="uppercase tracking-wide">
+                                лучшая
+                              </Badge>
                             )}
                           </div>
+                          {s.description && (
+                            <div className="text-xs text-muted-foreground mt-0.5">
+                              {s.description}
+                            </div>
+                          )}
+                          {result ? (
+                            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-xs text-muted-foreground">
+                              <span>
+                                HTTP {result.okCount}/{result.totalCount}
+                              </span>
+                              <span>
+                                · ping {result.pingOkCount}/{pingTotal}
+                              </span>
+                              {result.unsupportedCount > 0 && (
+                                <span className="text-warning">
+                                  UNSUP {result.unsupportedCount}
+                                </span>
+                              )}
+                              {result.errorCount > 0 && (
+                                <span className="text-destructive">ERR {result.errorCount}</span>
+                              )}
+                            </div>
+                          ) : null}
+                        </div>
+                        {isFailed ? (
+                          <span className="inline-flex shrink-0 items-center gap-1 text-xs text-destructive">
+                            <XCircle className="size-3.5" />
+                            {result?.okCount ?? 0}/{result?.totalCount ?? 0}
+                          </span>
+                        ) : isPassed ? (
+                          <span className="inline-flex shrink-0 items-center gap-1 text-xs text-success">
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            {result?.okCount ?? 0}/{result?.totalCount ?? 0}
+                          </span>
                         ) : null}
                       </div>
-                      {isFailed ? (
-                        <span className="shrink-0 inline-flex items-center gap-1 text-[11px] text-red-400">
-                          <XCircle className="h-3.5 w-3.5" />
-                          {result?.okCount ?? 0}/{result?.totalCount ?? 0}
-                        </span>
-                      ) : isPassed ? (
-                        <span className="shrink-0 inline-flex items-center gap-1 text-[11px] text-emerald-400">
-                          <CheckCircle2 className="h-3.5 w-3.5" />
-                          {result?.okCount ?? 0}/{result?.totalCount ?? 0}
-                        </span>
-                      ) : null}
-                    </div>
-                  </button>
-                  {result && result.targets?.length > 0 ? (
-                    <button
-                      onClick={() => setExpandedStrategy(expanded ? null : s.file)}
-                      aria-expanded={expanded}
-                      aria-label={`Подробности теста ${s.title}`}
-                      title="Подробности по целям"
-                      className="shrink-0 border-l border-stroke px-2 text-muted-foreground hover:text-foreground"
-                    >
-                      <ChevronDown
-                        className={cn('h-4 w-4 transition-transform', expanded && 'rotate-180')}
-                      />
                     </button>
-                  ) : null}
-                </div>
-                {expanded && result ? (
-                  <div className="border-t border-stroke px-3 py-2 space-y-1">
-                    {result.targets.map((t) => (
-                      <div
-                        key={t.name}
-                        className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[11px] font-mono"
+                    {result && result.targets?.length > 0 ? (
+                      <button
+                        onClick={() => setExpandedStrategy(expanded ? null : s.file)}
+                        aria-expanded={expanded}
+                        aria-label={`Подробности теста ${s.title}`}
+                        title="Подробности по целям"
+                        className="shrink-0 border-l border-stroke px-2 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke"
                       >
-                        <span className="text-muted-foreground">{t.name}</span>
-                        <span className="flex flex-wrap items-center gap-1.5">
-                          {t.checks.map((c) => (
-                            <span
-                              key={c.label}
-                              className={cn(
-                                c.status === 'ok'
-                                  ? 'text-emerald-400'
+                        <ChevronDown
+                          className={cn('h-4 w-4 transition-transform', expanded && 'rotate-180')}
+                        />
+                      </button>
+                    ) : null}
+                  </div>
+                  {expanded && result ? (
+                    <div className="border-t border-stroke px-3 py-2 space-y-1">
+                      {result.targets.map((t) => (
+                        <div
+                          key={t.name}
+                          className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 font-mono text-xs"
+                        >
+                          <span className="text-muted-foreground">{t.name}</span>
+                          <span className="flex flex-wrap items-center gap-1.5">
+                            {t.checks.map((c) => (
+                              <span
+                                key={c.label}
+                                className={cn(
+                                  c.status === 'ok'
+                                    ? 'text-success'
+                                    : c.status === 'unsup'
+                                      ? 'text-warning'
+                                      : 'text-destructive'
+                                )}
+                              >
+                                {c.label}:
+                                {c.status === 'ok'
+                                  ? 'OK'
                                   : c.status === 'unsup'
-                                    ? 'text-amber-400'
-                                    : 'text-red-400'
+                                    ? 'UNSUP'
+                                    : c.status === 'ssl'
+                                      ? 'SSL'
+                                      : 'ERR'}
+                              </span>
+                            ))}
+                            <span
+                              className={cn(
+                                t.ping === 'ok'
+                                  ? 'text-info'
+                                  : t.ping === 'fail'
+                                    ? 'text-destructive'
+                                    : 'text-muted-foreground'
                               )}
                             >
-                              {c.label}:
-                              {c.status === 'ok'
-                                ? 'OK'
-                                : c.status === 'unsup'
-                                  ? 'UNSUP'
-                                  : c.status === 'ssl'
-                                    ? 'SSL'
-                                    : 'ERR'}
-                            </span>
-                          ))}
-                          <span
-                            className={cn(
-                              t.ping === 'ok'
-                                ? 'text-sky-400'
+                              ping{' '}
+                              {t.ping === 'ok'
+                                ? t.pingMs !== undefined
+                                  ? `${t.pingMs} ms`
+                                  : 'OK'
                                 : t.ping === 'fail'
-                                  ? 'text-red-400'
-                                  : 'text-muted-foreground'
-                            )}
-                          >
-                            ping{' '}
-                            {t.ping === 'ok'
-                              ? t.pingMs !== undefined
-                                ? `${t.pingMs} ms`
-                                : 'OK'
-                              : t.ping === 'fail'
-                                ? 'timeout'
-                                : 'n/a'}
+                                  ? 'timeout'
+                                  : 'n/a'}
+                            </span>
                           </span>
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-            )
-          })}
-        </CardContent>
-      </Card>
-
-      {status.lastError && (
-        <Card className="border" style={POWER_OFF_BANNER_STYLE}>
-          <CardContent className="pt-4">
-            <p className="text-sm">{status.lastError}</p>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              )
+            })}
           </CardContent>
         </Card>
-      )}
+
+        <div className="space-y-4">
+          <button
+            type="button"
+            onClick={() => setShowAdvanced((value) => !value)}
+            aria-expanded={showAdvanced}
+            className="flex w-full items-center justify-between gap-3 rounded-xl border border-stroke bg-card/40 px-4 py-3 text-left transition hover:bg-accent/30 focus-visible:ring-2 focus-visible:ring-stroke"
+          >
+            <div className="min-w-0">
+              <div className="text-base font-semibold">Дополнительно</div>
+              <div className="text-xs text-muted-foreground">
+                Фильтры сети, обслуживание, активные фейки и список IP
+              </div>
+            </div>
+            <ChevronDown
+              className={cn(
+                'size-4 shrink-0 text-muted-foreground transition-transform',
+                showAdvanced && 'rotate-180'
+              )}
+            />
+          </button>
+
+          {showAdvanced && (
+            <div className="space-y-4">
+              <ZapretNetworkCard
+                refreshKey={bundleRefreshKey}
+                disabled={
+                  isTestRunning || status.state === 'starting' || status.state === 'stopping'
+                }
+                disabledReason={
+                  isTestRunning
+                    ? 'Идёт тестирование стратегий — настройки фильтров временно недоступны'
+                    : 'Подождите завершения переключения Zapret'
+                }
+              />
+
+              <ZapretMaintenanceCard
+                refreshKey={bundleRefreshKey}
+                disabled={
+                  isTestRunning || status.state === 'starting' || status.state === 'stopping'
+                }
+                disabledReason={
+                  isTestRunning
+                    ? 'Идёт тестирование стратегий — обслуживание временно недоступно'
+                    : 'Подождите завершения переключения Zapret'
+                }
+              />
+
+              <ZapretFakesCard
+                refreshKey={bundleRefreshKey}
+                disabled={
+                  isTestRunning || status.state === 'starting' || status.state === 'stopping'
+                }
+                disabledReason={
+                  isTestRunning
+                    ? 'Идёт тестирование стратегий — замена фейков временно недоступна'
+                    : 'Подождите завершения переключения Zapret'
+                }
+              />
+
+              <ZapretIpListCard
+                refreshKey={bundleRefreshKey}
+                disabled={
+                  isTestRunning || status.state === 'starting' || status.state === 'stopping'
+                }
+                disabledReason={
+                  isTestRunning
+                    ? 'Идёт тестирование стратегий — управление списком временно недоступно'
+                    : 'Подождите завершения переключения Zapret'
+                }
+              />
+            </div>
+          )}
+        </div>
+
+        {status.lastError && (
+          <Alert tone="danger" title="Ошибка Zapret">
+            {status.lastError}
+          </Alert>
+        )}
       </div>
     </BasePage>
   )

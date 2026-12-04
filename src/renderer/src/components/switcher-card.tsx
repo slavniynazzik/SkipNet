@@ -18,11 +18,11 @@ interface SwitcherCardProps {
 }
 
 const stateText: Record<CoreStatusState, string> = {
-  stopped:  'Off',
-  starting: 'Starting',
-  running:  'On',
-  stopping: 'Stopping',
-  error:    'Error'
+  stopped: 'Выключено',
+  starting: 'Запуск…',
+  running: 'Включено',
+  stopping: 'Остановка…',
+  error: 'Ошибка'
 }
 
 const SwitcherCard: React.FC<SwitcherCardProps> = ({
@@ -70,8 +70,7 @@ const SwitcherCard: React.FC<SwitcherCardProps> = ({
         onClick && 'cursor-pointer hover:-translate-y-0.5',
         on &&
           'border-stroke-power-on bg-gradient-to-br from-gradient-start-power-on/55 to-gradient-end-power-on/55 text-white shadow-lg shadow-gradient-end-power-on/20',
-        !on && !errored &&
-          'border-stroke bg-card/50 backdrop-blur-xl',
+        !on && !errored && 'border-stroke bg-card/50 backdrop-blur-xl',
         errored &&
           'border-stroke-power-off bg-gradient-to-br from-gradient-start-power-off/45 to-gradient-end-power-off/45 text-white',
         className
@@ -101,7 +100,10 @@ const SwitcherCard: React.FC<SwitcherCardProps> = ({
             </div>
           )}
         </div>
-        <div className="shrink-0 flex flex-col items-end gap-1" onClick={(e) => e.stopPropagation()}>
+        <div
+          className="shrink-0 flex flex-col items-end gap-1"
+          onClick={(e) => e.stopPropagation()}
+        >
           <Switch
             checked={on}
             disabled={locked}
@@ -111,7 +113,7 @@ const SwitcherCard: React.FC<SwitcherCardProps> = ({
           {version && (
             <div
               className={cn(
-                'text-[10px] tabular-nums leading-none',
+                'text-xs tabular-nums leading-none',
                 on ? 'text-white/80' : errored ? 'text-white/80' : 'text-muted-foreground'
               )}
             >
@@ -144,7 +146,7 @@ const SwitcherCard: React.FC<SwitcherCardProps> = ({
       </div>
 
       {errored && status.lastError && (
-        <div className="text-[11px] text-white/90 bg-black/20 rounded-md px-2 py-1.5 truncate">
+        <div className="truncate rounded-lg bg-black/20 px-2 py-1.5 text-xs text-white/90">
           {status.lastError}
         </div>
       )}

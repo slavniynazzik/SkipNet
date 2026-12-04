@@ -1,0 +1,993 @@
+{
+  "generatedAt": "2026-12-03T19:02:48.274Z",
+  "report": {
+    "spacing": [
+      [
+        "gap-2",
+        60
+      ],
+      [
+        "gap-3",
+        27
+      ],
+      [
+        "mt-0.5",
+        23
+      ],
+      [
+        "px-4",
+        13
+      ],
+      [
+        "pt-4",
+        12
+      ],
+      [
+        "mt-1",
+        10
+      ],
+      [
+        "space-y-4",
+        9
+      ],
+      [
+        "px-2",
+        8
+      ],
+      [
+        "gap-1",
+        8
+      ],
+      [
+        "py-0.5",
+        8
+      ],
+      [
+        "space-y-3",
+        8
+      ],
+      [
+        "px-1.5",
+        7
+      ],
+      [
+        "px-3",
+        7
+      ],
+      [
+        "mt-2",
+        7
+      ],
+      [
+        "py-2",
+        7
+      ],
+      [
+        "p-3",
+        6
+      ],
+      [
+        "p-2",
+        6
+      ],
+      [
+        "mb-2",
+        6
+      ],
+      [
+        "p-0",
+        5
+      ],
+      [
+        "gap-1.5",
+        5
+      ],
+      [
+        "space-y-0",
+        5
+      ],
+      [
+        "space-y-1.5",
+        5
+      ],
+      [
+        "pb-6",
+        5
+      ],
+      [
+        "inset-0",
+        4
+      ],
+      [
+        "mt-3",
+        4
+      ],
+      [
+        "p-4",
+        4
+      ],
+      [
+        "px-6",
+        4
+      ],
+      [
+        "mb-1",
+        4
+      ],
+      [
+        "right-3",
+        3
+      ],
+      [
+        "pt-3",
+        3
+      ],
+      [
+        "pb-2",
+        3
+      ],
+      [
+        "py-1.5",
+        3
+      ],
+      [
+        "space-y-2",
+        3
+      ],
+      [
+        "mt-1.5",
+        3
+      ],
+      [
+        "gap-4",
+        2
+      ],
+      [
+        "mr-2",
+        2
+      ],
+      [
+        "my-2",
+        2
+      ],
+      [
+        "top-0",
+        2
+      ],
+      [
+        "gap-6",
+        2
+      ],
+      [
+        "right-1",
+        2
+      ],
+      [
+        "px-2.5",
+        2
+      ],
+      [
+        "p-2.5",
+        2
+      ],
+      [
+        "top-0.5",
+        1
+      ],
+      [
+        "pl-3",
+        1
+      ],
+      [
+        "p-6",
+        1
+      ],
+      [
+        "top-3",
+        1
+      ],
+      [
+        "mt-4",
+        1
+      ],
+      [
+        "mt-6",
+        1
+      ],
+      [
+        "ml-2",
+        1
+      ],
+      [
+        "p-1",
+        1
+      ],
+      [
+        "py-6",
+        1
+      ],
+      [
+        "py-1",
+        1
+      ],
+      [
+        "right-0",
+        1
+      ],
+      [
+        "left-0",
+        1
+      ],
+      [
+        "bottom-0",
+        1
+      ],
+      [
+        "top-4",
+        1
+      ],
+      [
+        "right-4",
+        1
+      ],
+      [
+        "mx-2",
+        1
+      ],
+      [
+        "top-3.5",
+        1
+      ],
+      [
+        "top-1.5",
+        1
+      ],
+      [
+        "px-1",
+        1
+      ],
+      [
+        "mx-3.5",
+        1
+      ],
+      [
+        "py-3",
+        1
+      ],
+      [
+        "ml-1.5",
+        1
+      ],
+      [
+        "pt-0",
+        1
+      ],
+      [
+        "pt-1",
+        1
+      ],
+      [
+        "space-y-5",
+        1
+      ],
+      [
+        "pl-5",
+        1
+      ],
+      [
+        "mb-3",
+        1
+      ],
+      [
+        "py-2.5",
+        1
+      ],
+      [
+        "pt-2",
+        1
+      ],
+      [
+        "pt-8",
+        1
+      ],
+      [
+        "pb-8",
+        1
+      ],
+      [
+        "mr-1",
+        1
+      ],
+      [
+        "bottom-2",
+        1
+      ],
+      [
+        "left-2",
+        1
+      ],
+      [
+        "pl-7",
+        1
+      ],
+      [
+        "py-16",
+        1
+      ],
+      [
+        "py-10",
+        1
+      ],
+      [
+        "p-1.5",
+        1
+      ],
+      [
+        "space-y-1",
+        1
+      ]
+    ],
+    "text": [
+      [
+        "text-[11px]",
+        61
+      ],
+      [
+        "text-sm",
+        60
+      ],
+      [
+        "text-xs",
+        50
+      ],
+      [
+        "text-[10px]",
+        8
+      ],
+      [
+        "text-base",
+        4
+      ],
+      [
+        "text-lg",
+        2
+      ],
+      [
+        "text-xl",
+        1
+      ],
+      [
+        "text-4xl",
+        1
+      ]
+    ],
+    "radius": [
+      [
+        "rounded-md",
+        25
+      ],
+      [
+        "rounded-lg",
+        13
+      ],
+      [
+        "rounded-xl",
+        7
+      ],
+      [
+        "rounded-full",
+        3
+      ],
+      [
+        "rounded-2xl",
+        1
+      ],
+      [
+        "rounded-xs",
+        1
+      ],
+      [
+        "rounded-[2px]",
+        1
+      ]
+    ],
+    "shadow": [
+      [
+        "shadow-lg",
+        2
+      ],
+      [
+        "shadow-2xl",
+        1
+      ],
+      [
+        "shadow-sm",
+        1
+      ],
+      [
+        "shadow-none",
+        1
+      ],
+      [
+        "shadow-[0_0_0_1px_hsl(var(--sidebar-border))]",
+        1
+      ]
+    ],
+    "width": [
+      [
+        "h-3.5",
+        57
+      ],
+      [
+        "w-3.5",
+        57
+      ],
+      [
+        "min-w-0",
+        32
+      ],
+      [
+        "size-4",
+        25
+      ],
+      [
+        "w-4",
+        24
+      ],
+      [
+        "h-4",
+        24
+      ],
+      [
+        "h-8",
+        8
+      ],
+      [
+        "h-9",
+        6
+      ],
+      [
+        "h-14.25",
+        4
+      ],
+      [
+        "size-3.5",
+        4
+      ],
+      [
+        "w-9",
+        3
+      ],
+      [
+        "size-8",
+        3
+      ],
+      [
+        "size-5",
+        3
+      ],
+      [
+        "w-5",
+        3
+      ],
+      [
+        "size-6",
+        2
+      ],
+      [
+        "h-7",
+        2
+      ],
+      [
+        "size-10",
+        2
+      ],
+      [
+        "w-3/4",
+        2
+      ],
+      [
+        "min-h-0",
+        2
+      ],
+      [
+        "h-5",
+        2
+      ],
+      [
+        "h-6",
+        2
+      ],
+      [
+        "w-[min(560px,92vw)]",
+        1
+      ],
+      [
+        "size-12",
+        1
+      ],
+      [
+        "max-h-44",
+        1
+      ],
+      [
+        "h-[calc(100vh-57px)]",
+        1
+      ],
+      [
+        "size-9",
+        1
+      ],
+      [
+        "size-3",
+        1
+      ],
+      [
+        "size-7",
+        1
+      ],
+      [
+        "min-w-5",
+        1
+      ],
+      [
+        "size-2.5",
+        1
+      ],
+      [
+        "h-1.5",
+        1
+      ],
+      [
+        "h-3",
+        1
+      ],
+      [
+        "w-3",
+        1
+      ],
+      [
+        "max-h-32",
+        1
+      ],
+      [
+        "size-16",
+        1
+      ],
+      [
+        "max-w-[180px]",
+        1
+      ],
+      [
+        "min-w-[220px]",
+        1
+      ],
+      [
+        "w-14",
+        1
+      ],
+      [
+        "w-10",
+        1
+      ]
+    ]
+  },
+  "arbitrary": [
+    {
+      "where": "src/renderer/src/App.tsx:135",
+      "token": "transition-[filter]",
+      "text": "className={`pointer-events-none absolute inset-0 opacity-65 w-full h-full object-cover z-0 transition-[filter] duration-500 ${"
+    },
+    {
+      "where": "src/renderer/src/components/app-update-overlay.tsx:104",
+      "token": "z-[200]",
+      "text": "className=\"fixed inset-0 z-[200]\""
+    },
+    {
+      "where": "src/renderer/src/components/app-update-overlay.tsx:124",
+      "token": "z-[200]",
+      "text": "className=\"fixed left-1/2 top-1/2 z-[200] -translate-x-1/2 -translate-y-1/2 w-[min(560px,92vw)] rounded-2xl border border-border bg-popover text-popover-foreground shadow-2xl p-6 sm:p-8\""
+    },
+    {
+      "where": "src/renderer/src/components/app-update-overlay.tsx:124",
+      "token": "w-[min(560px,92vw)]",
+      "text": "className=\"fixed left-1/2 top-1/2 z-[200] -translate-x-1/2 -translate-y-1/2 w-[min(560px,92vw)] rounded-2xl border border-border bg-popover text-popover-foreground shadow-2xl p-6 sm:p-8\""
+    },
+    {
+      "where": "src/renderer/src/components/app-update-overlay.tsx:198",
+      "token": "text-[11px]",
+      "text": "<div className=\"mt-3 text-[11px] text-muted-foreground leading-relaxed\">"
+    },
+    {
+      "where": "src/renderer/src/components/hosts-service-card.tsx:89",
+      "token": "text-[11px]",
+      "text": "<div className=\"text-[11px] text-muted-foreground\">"
+    },
+    {
+      "where": "src/renderer/src/components/hosts-service-card.tsx:113",
+      "token": "text-[10px]",
+      "text": "<span className=\"mt-1 inline-flex rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground\">"
+    },
+    {
+      "where": "src/renderer/src/components/switcher-card.tsx:147",
+      "token": "text-[11px]",
+      "text": "<div className=\"text-[11px] text-white/90 bg-black/20 rounded-md px-2 py-1.5 truncate\">"
+    },
+    {
+      "where": "src/renderer/src/components/ui/sheet.tsx:78",
+      "token": "data-[state=open]",
+      "text": "<SheetPrimitive.Close className=\"ring-offset-background focus:ring-ring data-[state=open]:bg-secondary absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none\">"
+    },
+    {
+      "where": "src/renderer/src/components/ui/sidebar.tsx:247",
+      "token": "group-data-[variant=floating]",
+      "text": "className=\"bg-card/50 backdrop-blur-xl group-data-[variant=floating]:border-stroke flex h-full w-full flex-col group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:border group-data-[variant=floating]:shadow-sm\""
+    },
+    {
+      "where": "src/renderer/src/components/ui/sidebar.tsx:247",
+      "token": "group-data-[variant=floating]",
+      "text": "className=\"bg-card/50 backdrop-blur-xl group-data-[variant=floating]:border-stroke flex h-full w-full flex-col group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:border group-data-[variant=floating]:shadow-sm\""
+    },
+    {
+      "where": "src/renderer/src/components/ui/sidebar.tsx:247",
+      "token": "group-data-[variant=floating]",
+      "text": "className=\"bg-card/50 backdrop-blur-xl group-data-[variant=floating]:border-stroke flex h-full w-full flex-col group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:border group-data-[variant=floating]:shadow-sm\""
+    },
+    {
+      "where": "src/renderer/src/components/ui/sidebar.tsx:247",
+      "token": "group-data-[variant=floating]",
+      "text": "className=\"bg-card/50 backdrop-blur-xl group-data-[variant=floating]:border-stroke flex h-full w-full flex-col group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:border group-data-[variant=floating]:shadow-sm\""
+    },
+    {
+      "where": "src/renderer/src/components/ui/tooltip.tsx:126",
+      "token": "translate-y-[calc(-50%_-_2px)]",
+      "text": "<TooltipPrimitive.Arrow className=\"bg-foreground fill-foreground z-50 size-2.5 translate-y-[calc(-50%_-_2px)] rotate-45 rounded-[2px]\" />"
+    },
+    {
+      "where": "src/renderer/src/components/ui/tooltip.tsx:126",
+      "token": "rounded-[2px]",
+      "text": "<TooltipPrimitive.Arrow className=\"bg-foreground fill-foreground z-50 size-2.5 translate-y-[calc(-50%_-_2px)] rotate-45 rounded-[2px]\" />"
+    },
+    {
+      "where": "src/renderer/src/components/wallpaper-card.tsx:166",
+      "token": "text-[11px]",
+      "text": "<div className=\"mt-0.5 truncate text-[11px] text-muted-foreground\">"
+    },
+    {
+      "where": "src/renderer/src/components/wallpaper-card.tsx:192",
+      "token": "text-[11px]",
+      "text": "<div className=\"mt-0.5 text-[11px] text-muted-foreground\">"
+    },
+    {
+      "where": "src/renderer/src/components/wallpaper-card.tsx:231",
+      "token": "text-[11px]",
+      "text": "className=\"text-[11px] text-primary hover:underline\""
+    },
+    {
+      "where": "src/renderer/src/components/wallpaper-card.tsx:237",
+      "token": "text-[11px]",
+      "text": "<p className=\"text-[11px] text-muted-foreground\">"
+    },
+    {
+      "where": "src/renderer/src/components/wallpaper-card.tsx:272",
+      "token": "text-[11px]",
+      "text": "<p className=\"text-[11px] text-amber-400\">{resolved.note}</p>"
+    },
+    {
+      "where": "src/renderer/src/components/wallpaper-card.tsx:275",
+      "token": "text-[11px]",
+      "text": "<p className=\"text-[11px] text-muted-foreground\">Сейчас: {resolved.title}</p>"
+    },
+    {
+      "where": "src/renderer/src/components/wallpaper-card.tsx:309",
+      "token": "text-[11px]",
+      "text": "<span className=\"mb-1 flex items-center justify-between text-[11px] text-muted-foreground\">"
+    },
+    {
+      "where": "src/renderer/src/components/zapret-fakes-card.tsx:94",
+      "token": "text-[11px]",
+      "text": "<p className=\"text-[11px] text-muted-foreground\">{disabledReason}</p>"
+    },
+    {
+      "where": "src/renderer/src/components/zapret-fakes-card.tsx:123",
+      "token": "text-[11px]",
+      "text": "<p className=\"text-[11px] text-muted-foreground\">"
+    },
+    {
+      "where": "src/renderer/src/components/zapret-fakes-card.tsx:124",
+      "token": "text-[11px]",
+      "text": "Файл копируется в <code className=\"text-[11px]\">ACTIVE_DISCORD_UDP.bin</code> или{' '}"
+    },
+    {
+      "where": "src/renderer/src/components/zapret-fakes-card.tsx:125",
+      "token": "text-[11px]",
+      "text": "<code className=\"text-[11px]\">ACTIVE_GAME_UDP.bin</code>. После замены перезапустите"
+    },
+    {
+      "where": "src/renderer/src/components/zapret-fakes-card.tsx:151",
+      "token": "text-[11px]",
+      "text": "<label htmlFor={id} className=\"text-[11px] text-muted-foreground\">"
+    },
+    {
+      "where": "src/renderer/src/components/zapret-fakes-card.tsx:154",
+      "token": "text-[10px]",
+      "text": "<span className=\"truncate text-[10px] font-mono text-muted-foreground\">"
+    },
+    {
+      "where": "src/renderer/src/components/zapret-iplist-card.tsx:333",
+      "token": "text-[11px]",
+      "text": "списки хостов и IP-диапазонов. Файлы <code className=\"text-[11px]\">*-user.txt</code>{' '}"
+    },
+    {
+      "where": "src/renderer/src/components/zapret-iplist-card.tsx:335",
+      "token": "text-[11px]",
+      "text": "<code className=\"text-[11px]\">.backup</code>."
+    },
+    {
+      "where": "src/renderer/src/components/zapret-iplist-card.tsx:337",
+      "token": "text-[11px]",
+      "text": "<div className=\"mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground\">"
+    },
+    {
+      "where": "src/renderer/src/components/zapret-iplist-card.tsx:357",
+      "token": "text-[11px]",
+      "text": "<span className=\"text-[11px] leading-relaxed text-muted-foreground\">"
+    },
+    {
+      "where": "src/renderer/src/components/zapret-iplist-card.tsx:404",
+      "token": "text-[11px]",
+      "text": "<p className=\"mt-2 text-[11px] text-muted-foreground\">"
+    },
+    {
+      "where": "src/renderer/src/components/zapret-iplist-card.tsx:437",
+      "token": "text-[10px]",
+      "text": "<span className=\"shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground\">"
+    },
+    {
+      "where": "src/renderer/src/components/zapret-iplist-card.tsx:468",
+      "token": "text-[11px]",
+      "text": "<p className=\"mt-1 text-[11px] text-muted-foreground\">"
+    },
+    {
+      "where": "src/renderer/src/components/zapret-iplist-card.tsx:478",
+      "token": "text-[11px]",
+      "text": "<pre className=\"max-h-32 overflow-auto rounded-md border border-border bg-background/40 p-2 font-mono text-[11px] leading-snug\">"
+    },
+    {
+      "where": "src/renderer/src/components/zapret-maintenance-card.tsx:255",
+      "token": "text-[11px]",
+      "text": "<p className=\"text-[11px] text-muted-foreground\">{disabledReason}</p>"
+    },
+    {
+      "where": "src/renderer/src/components/zapret-maintenance-card.tsx:261",
+      "token": "text-[11px]",
+      "text": "<div className=\"text-[11px] text-muted-foreground\">"
+    },
+    {
+      "where": "src/renderer/src/components/zapret-maintenance-card.tsx:262",
+      "token": "text-[11px]",
+      "text": "Управляет файлом <code className=\"text-[11px]\">utils/check_updates.enabled</code>."
+    },
+    {
+      "where": "src/renderer/src/components/zapret-maintenance-card.tsx:278",
+      "token": "text-[11px]",
+      "text": "<div className=\"mt-0.5 text-[11px] text-muted-foreground\">"
+    },
+    {
+      "where": "src/renderer/src/components/zapret-maintenance-card.tsx:298",
+      "token": "text-[11px]",
+      "text": "<div className=\"mt-0.5 break-words text-[11px] text-muted-foreground\">"
+    },
+    {
+      "where": "src/renderer/src/components/zapret-maintenance-card.tsx:303",
+      "token": "text-[11px]",
+      "text": "<div className=\"mt-0.5 text-[11px] text-muted-foreground\">{check.hint}</div>"
+    },
+    {
+      "where": "src/renderer/src/components/zapret-maintenance-card.tsx:321",
+      "token": "text-[11px]",
+      "text": "<p className=\"text-[11px] text-muted-foreground\">"
+    },
+    {
+      "where": "src/renderer/src/components/zapret-network-card.tsx:185",
+      "token": "text-[11px]",
+      "text": "<p className=\"text-[11px] text-muted-foreground\">{disabledReason}</p>"
+    },
+    {
+      "where": "src/renderer/src/components/zapret-network-card.tsx:238",
+      "token": "text-[11px]",
+      "text": "<p className=\"mt-1.5 text-[11px] text-muted-foreground\">"
+    },
+    {
+      "where": "src/renderer/src/components/zapret-network-card.tsx:239",
+      "token": "text-[11px]",
+      "text": "Формат: <code className=\"text-[11px]\">1024-65535</code> или{' '}"
+    },
+    {
+      "where": "src/renderer/src/components/zapret-network-card.tsx:240",
+      "token": "text-[11px]",
+      "text": "<code className=\"text-[11px]\">1024-1934,1936-65535</code>. Порты 1–65535."
+    },
+    {
+      "where": "src/renderer/src/components/zapret-network-card.tsx:249",
+      "token": "text-[10px]",
+      "text": "<span className=\"shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground\">"
+    },
+    {
+      "where": "src/renderer/src/components/zapret-network-card.tsx:265",
+      "token": "text-[11px]",
+      "text": "<p className=\"mt-1.5 text-[11px] text-muted-foreground\">"
+    },
+    {
+      "where": "src/renderer/src/components/zapret-network-card.tsx:266",
+      "token": "text-[11px]",
+      "text": "«По списку» использует диапазоны из <code className=\"text-[11px]\">ipset-all.txt</code>."
+    },
+    {
+      "where": "src/renderer/src/components/zapret-network-card.tsx:267",
+      "token": "text-[11px]",
+      "text": "Прежний список сохраняется в <code className=\"text-[11px]\">.backup</code>."
+    },
+    {
+      "where": "src/renderer/src/components/zapret-network-card.tsx:300",
+      "token": "text-[11px]",
+      "text": "<p className=\"mt-1.5 text-[11px] text-muted-foreground\">"
+    },
+    {
+      "where": "src/renderer/src/components/zapret-network-card.tsx:301",
+      "token": "text-[11px]",
+      "text": "Управляет <code className=\"text-[11px]\">utils/youtube_ws.enabled</code>. Новый"
+    },
+    {
+      "where": "src/renderer/src/components/zapret-network-card.tsx:333",
+      "token": "text-[11px]",
+      "text": "<div className=\"mt-0.5 text-[11px] leading-snug text-muted-foreground\">{hint}</div>"
+    },
+    {
+      "where": "src/renderer/src/components/zapret-network-card.tsx:347",
+      "token": "text-[11px]",
+      "text": "<label htmlFor={id} className=\"mb-1 block text-[11px] text-muted-foreground\">"
+    },
+    {
+      "where": "src/renderer/src/pages/home.tsx:118",
+      "token": "bg-radial-[at_30%_45%]",
+      "text": "className={`w-32 h-32 rounded-full flex items-center justify-center transition-all duration-300 bg-radial-[at_30%_45%] backdrop-blur-xl border-2 ${"
+    },
+    {
+      "where": "src/renderer/src/pages/home.tsx:126",
+      "token": "text-[#FAFAFA]",
+      "text": "className={`absolute inset-0 m-auto size-16 text-[#FAFAFA] transition-all duration-300 ease-out ${"
+    },
+    {
+      "where": "src/renderer/src/pages/home.tsx:165",
+      "token": "text-[11px]",
+      "text": "<div className=\"mt-1 text-[11px] text-foreground/60 text-center tabular-nums\">"
+    },
+    {
+      "where": "src/renderer/src/pages/home.tsx:171",
+      "token": "max-w-[180px]",
+      "text": "<div className=\"mt-1 max-w-[180px] text-[11px] text-foreground/70 text-center leading-tight\">"
+    },
+    {
+      "where": "src/renderer/src/pages/home.tsx:171",
+      "token": "text-[11px]",
+      "text": "<div className=\"mt-1 max-w-[180px] text-[11px] text-foreground/70 text-center leading-tight\">"
+    },
+    {
+      "where": "src/renderer/src/pages/home.tsx:177",
+      "token": "text-[11px]",
+      "text": "<div className=\"mt-2 text-[11px] text-stroke-power-off text-center max-w-xs truncate\">"
+    },
+    {
+      "where": "src/renderer/src/pages/home.tsx:401",
+      "token": "text-[11px]",
+      "text": "<div className=\"pointer-events-none absolute bottom-2 right-3 text-[11px] text-muted-foreground/70 select-none\">"
+    },
+    {
+      "where": "src/renderer/src/pages/hosts.tsx:294",
+      "token": "text-[11px]",
+      "text": "<div className=\"mt-1 text-[11px] text-muted-foreground\">"
+    },
+    {
+      "where": "src/renderer/src/pages/hosts.tsx:398",
+      "token": "min-w-[220px]",
+      "text": "<div className=\"relative min-w-[220px] flex-1\">"
+    },
+    {
+      "where": "src/renderer/src/pages/hosts.tsx:418",
+      "token": "text-[11px]",
+      "text": "<div className=\"mt-0.5 text-[11px] leading-relaxed text-muted-foreground\">"
+    },
+    {
+      "where": "src/renderer/src/pages/hosts.tsx:424",
+      "token": "text-[11px]",
+      "text": "<code className=\"break-all text-[11px]\">{recovery.corruptPath}</code>"
+    },
+    {
+      "where": "src/renderer/src/pages/hosts.tsx:439",
+      "token": "text-[11px]",
+      "text": "<div className=\"mt-0.5 text-[11px] leading-relaxed text-muted-foreground\">"
+    },
+    {
+      "where": "src/renderer/src/pages/hosts.tsx:454",
+      "token": "text-[11px]",
+      "text": "<div className=\"mt-0.5 text-[11px] text-muted-foreground\">"
+    },
+    {
+      "where": "src/renderer/src/pages/hosts.tsx:479",
+      "token": "text-[11px]",
+      "text": "<div className=\"mt-0.5 text-[11px] text-muted-foreground\">"
+    },
+    {
+      "where": "src/renderer/src/pages/hosts.tsx:508",
+      "token": "text-[11px]",
+      "text": "<div className=\"mt-0.5 text-[11px] text-muted-foreground\">"
+    },
+    {
+      "where": "src/renderer/src/pages/hosts.tsx:539",
+      "token": "text-[11px]",
+      "text": "<div className=\"mt-0.5 text-[11px] text-muted-foreground\">"
+    },
+    {
+      "where": "src/renderer/src/pages/hosts.tsx:543",
+      "token": "text-[11px]",
+      "text": "<div className=\"mt-0.5 text-[11px] text-muted-foreground\">"
+    },
+    {
+      "where": "src/renderer/src/pages/hosts.tsx:603",
+      "token": "text-[11px]",
+      "text": "<span className=\"text-[11px] font-normal text-muted-foreground\">"
+    },
+    {
+      "where": "src/renderer/src/pages/hosts.tsx:644",
+      "token": "text-[11px]",
+      "text": "<div className=\"mt-0.5 text-[11px] text-muted-foreground\">"
+    },
+    {
+      "where": "src/renderer/src/pages/hosts.tsx:661",
+      "token": "text-[11px]",
+      "text": "<p className=\"text-[11px] leading-relaxed text-muted-foreground\">"
+    },
+    {
+      "where": "src/renderer/src/pages/logs.tsx:87",
+      "token": "scale-[0.9]",
+      "text": "className=\"cursor-pointer p-1.5 rounded-md text-destructive transition-all duration-150 active:scale-[0.9] active:duration-75 hover:opacity-80 outline-none focus-visible:ring-2 focus-visible:ring-stroke\""
+    },
+    {
+      "where": "src/renderer/src/pages/zapret.tsx:470",
+      "token": "text-[10px]",
+      "text": "<span className=\"shrink-0 text-[10px] uppercase tracking-wide font-semibold rounded px-1.5 py-0.5 bg-primary/20 text-primary\">"
+    },
+    {
+      "where": "src/renderer/src/pages/zapret.tsx:479",
+      "token": "text-[11px]",
+      "text": "<div className=\"mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground font-mono\">"
+    },
+    {
+      "where": "src/renderer/src/pages/zapret.tsx:494",
+      "token": "text-[11px]",
+      "text": "<span className=\"shrink-0 inline-flex items-center gap-1 text-[11px] text-red-400\">"
+    },
+    {
+      "where": "src/renderer/src/pages/zapret.tsx:499",
+      "token": "text-[11px]",
+      "text": "<span className=\"shrink-0 inline-flex items-center gap-1 text-[11px] text-emerald-400\">"
+    },
+    {
+      "where": "src/renderer/src/pages/zapret.tsx:525",
+      "token": "text-[11px]",
+      "text": "className=\"flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[11px] font-mono\""
+    }
+  ],
+  "nativeDialogs": [
+    "src/renderer/src/components/zapret-maintenance-card.tsx:58  return window.confirm(`${title}\\n\\n${lines.join('\\n')}\\n\\nПродолжить?`)",
+    "src/renderer/src/pages/hosts.tsx:206  if (!window.confirm('Восстановить последний бэкап файла hosts?')) return",
+    "src/renderer/src/pages/hosts.tsx:211  if (!window.confirm('Выключить все сервисы в hosts? Записи SkipNet будут удалены.')) return",
+    "src/renderer/src/pages/hosts.tsx:235  !window.confirm("
+  ],
+  "centering": [
+    "src/renderer/src/components/app-update-overlay.tsx:124  className=\"fixed left-1/2 top-1/2 z-[200] -translate-x-1/2 -translate-y-1/2 w-[min(560px,92vw)] rounded-2xl border border-border bg-popover text-popover-foreground shadow-2xl p-6 sm:p-8\"",
+    "src/renderer/src/components/ui/sidebar.tsx:294  \"hover:after:bg-sidebar-border absolute inset-y-0 z-20 hidden w-4 -translate-x-1/2 transition-all ease-linear group-data-[side=left]:-right-4 group-data-[side=right]:left-0 after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] sm:flex\",",
+    "src/renderer/src/pages/hosts.tsx:399  <Search className=\"pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground\" />"
+  ]
+}

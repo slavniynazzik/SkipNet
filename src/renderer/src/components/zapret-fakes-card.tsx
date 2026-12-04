@@ -73,7 +73,8 @@ const ZapretFakesCard: React.FC<Props> = ({ disabled = false, disabledReason, re
           Активные фейки
           {status && (
             <span className="text-xs font-normal text-muted-foreground">
-              {status.fakes.length} {pluralRu(status.fakes.length, ['файл', 'файла', 'файлов'])} в bin
+              {status.fakes.length} {pluralRu(status.fakes.length, ['файл', 'файла', 'файлов'])} в
+              bin
             </span>
           )}
         </CardTitle>
@@ -83,51 +84,61 @@ const ZapretFakesCard: React.FC<Props> = ({ disabled = false, disabledReason, re
           onClick={() => setOpen((v) => !v)}
           className="shrink-0"
         >
-          {open
-            ? <><ChevronDown className="h-3.5 w-3.5" /> Свернуть</>
-            : <><ChevronRight className="h-3.5 w-3.5" /> Развернуть</>}
+          {open ? (
+            <>
+              <ChevronDown className="h-3.5 w-3.5" /> Свернуть
+            </>
+          ) : (
+            <>
+              <ChevronRight className="h-3.5 w-3.5" /> Развернуть
+            </>
+          )}
         </Button>
       </CardHeader>
       {open && (
-      <CardContent className="space-y-3">
-        {disabled && disabledReason && (
-          <p className="text-[11px] text-muted-foreground">{disabledReason}</p>
-        )}
-        {!status || !status.available ? (
-          <p className="text-sm text-muted-foreground">
-            Папка <code className="text-xs">bin</code> Zapret не найдена. Установите или обновите
-            бандл.
-          </p>
-        ) : (
-          <>
-            <FakeRow
-              label="Discord UDP"
-              current={status.discord.current}
-              value={discordPick}
-              fakes={status.fakes.map((f) => f.name)}
-              disabled={locked}
-              onChange={setDiscordPick}
-              onApply={() => { void replace('discord', discordPick) }}
-              busy={busy === 'discord'}
-            />
-            <FakeRow
-              label="GameFilter UDP"
-              current={status.game.current}
-              value={gamePick}
-              fakes={status.fakes.map((f) => f.name)}
-              disabled={locked}
-              onChange={setGamePick}
-              onApply={() => { void replace('game', gamePick) }}
-              busy={busy === 'game'}
-            />
-            <p className="text-[11px] text-muted-foreground">
-              Файл копируется в <code className="text-[11px]">ACTIVE_DISCORD_UDP.bin</code> или{' '}
-              <code className="text-[11px]">ACTIVE_GAME_UDP.bin</code>. После замены перезапустите
-              Zapret.
+        <CardContent className="space-y-3">
+          {disabled && disabledReason && (
+            <p className="text-xs text-muted-foreground">{disabledReason}</p>
+          )}
+          {!status || !status.available ? (
+            <p className="text-sm text-muted-foreground">
+              Папка <code className="text-xs">bin</code> Zapret не найдена. Установите или обновите
+              бандл.
             </p>
-          </>
-        )}
-      </CardContent>
+          ) : (
+            <>
+              <FakeRow
+                label="Discord UDP"
+                current={status.discord.current}
+                value={discordPick}
+                fakes={status.fakes.map((f) => f.name)}
+                disabled={locked}
+                onChange={setDiscordPick}
+                onApply={() => {
+                  void replace('discord', discordPick)
+                }}
+                busy={busy === 'discord'}
+              />
+              <FakeRow
+                label="GameFilter UDP"
+                current={status.game.current}
+                value={gamePick}
+                fakes={status.fakes.map((f) => f.name)}
+                disabled={locked}
+                onChange={setGamePick}
+                onApply={() => {
+                  void replace('game', gamePick)
+                }}
+                busy={busy === 'game'}
+              />
+              <p className="text-xs text-muted-foreground">
+                Файл копируется в <code className="text-xs">ACTIVE_DISCORD_UDP.bin</code> или{' '}
+                <code className="text-xs">ACTIVE_GAME_UDP.bin</code>. После замены перезапустите
+                Zapret.
+              </p>
+            </>
+          )}
+        </CardContent>
       )}
     </Card>
   )
@@ -148,10 +159,10 @@ const FakeRow: React.FC<{
     <div className="flex flex-wrap items-end gap-2">
       <div className="min-w-0 flex-1">
         <div className="mb-1 flex items-center justify-between gap-2">
-          <label htmlFor={id} className="text-[11px] text-muted-foreground">
+          <label htmlFor={id} className="text-xs text-muted-foreground">
             {label}
           </label>
-          <span className="truncate text-[10px] font-mono text-muted-foreground">
+          <span className="truncate text-xs font-mono text-muted-foreground">
             сейчас: {current ?? 'не определён'}
           </span>
         </div>

@@ -34,9 +34,18 @@ const COPY = {
 function firstReleaseLine(notes: string | undefined): string | null {
   if (!notes) return null
   for (const raw of notes.split(/\r?\n/)) {
-    const line = raw.replace(/^[#>*\-\s]+/, '').replace(/[*_`]/g, '').trim()
+    // Drop markdown noise and links: a release often starts with
+    // "Обсуждение релиза — https://…", which is useless in a banner.
+    const line = raw
+      .replace(/^[#>*\-\s]+/, '')
+      .replace(/[*_`]/g, '')
+      .replace(/https?:\/\/\S+/g, '')
+      .replace(/\s{2,}/g, ' ')
+      .replace(/[—–-]\s*$/, '')
+      .trim()
     if (!line) continue
     if (/^full changelog/i.test(line)) continue
+    if (/^обсуждение релиза/i.test(line)) continue
     return line.length > 160 ? `${line.slice(0, 157)}…` : line
   }
   return null
@@ -60,27 +69,19 @@ const UpdateBanner: React.FC<UpdateBannerProps> = ({
   return (
     <div
       className={cn(
-        'relative flex items-center gap-3 rounded-lg border border-stroke bg-card/70 backdrop-blur-xl px-4 py-3 transition',
+        'relative flex flex-col gap-3 rounded-xl border border-stroke bg-card/70 px-4 py-3 backdrop-blur-xl transition sm:flex-row sm:items-center',
         installing && 'pointer-events-none opacity-80'
       )}
     >
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/15 text-primary">
-        {installing ? (
-          <Loader2 className="h-4 w-4 animate-spin" />
-        ) : (
-          <Sparkles className="h-4 w-4" />
-        )}
+      <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary">
+        {installing ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
       </div>
       <div className="min-w-0 flex-1">
         <div className="text-sm font-medium text-foreground">
-          {installing
-            ? copy.installingTitle
-            : `Доступно обновление ${copy.name} — v${info.latest}`}
+          {installing ? copy.installingTitle : `Доступно обновление ${copy.name} — v${info.latest}`}
         </div>
         <div className="text-xs text-muted-foreground truncate">
-          {installing
-            ? copy.installingSubtitle
-            : `Текущая версия: v${info.installed ?? '?'}`}
+          {installing ? copy.installingSubtitle : `Текущая версия: v${info.installed ?? '?'}`}
         </div>
         {!installing && highlight && (
           <div className="text-xs text-muted-foreground/90 line-clamp-2">
@@ -89,12 +90,12 @@ const UpdateBanner: React.FC<UpdateBannerProps> = ({
         )}
       </div>
       {!installing && (
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto sm:justify-end">
           <Button variant="ghost" size="sm" onClick={onDismiss}>
             Позже
           </Button>
           <Button size="sm" onClick={onInstall}>
-            <Download className="h-3.5 w-3.5" />
+            <Download className="size-3.5" />
             Обновить
           </Button>
         </div>

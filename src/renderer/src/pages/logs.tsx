@@ -4,13 +4,14 @@ import { useLogsStore, formatLogTime } from '@renderer/store/logs-store'
 import { Button } from '@renderer/components/ui/button'
 import { Input } from '@renderer/components/ui/input'
 import { Separator } from '@renderer/components/ui/separator'
+import { EmptyState } from '@renderer/components/ui/empty-state'
 import { MapPin, Trash2 } from 'lucide-react'
 import { cn } from '@renderer/lib/utils'
 import BasePage from '@renderer/components/base/base-page'
 
 const sourceColor: Record<CoreSource, string> = {
-  tgws: 'text-sky-500',
-  zapret: 'text-violet-500',
+  tgws: 'text-info',
+  zapret: 'text-primary',
   app: 'text-muted-foreground'
 }
 
@@ -66,10 +67,16 @@ const Logs: React.FC = () => {
 
   const EmptyPlaceholder = useCallback(
     () => (
-      <div className="flex h-full items-center justify-center px-6 py-10 text-center font-sans text-sm text-muted-foreground">
-        {logs.length === 0
-          ? 'Пока пусто. Здесь появятся события Telegram, Zapret и приложения.'
-          : 'Ничего не найдено — измените фильтр или источник.'}
+      <div className="flex h-full items-center justify-center p-6">
+        <EmptyState
+          className="w-full max-w-md"
+          title={logs.length === 0 ? 'Пока пусто' : 'Ничего не найдено'}
+          description={
+            logs.length === 0
+              ? 'Здесь появятся события Telegram, Zapret и приложения.'
+              : 'Измените фильтр или источник — подходящих записей нет.'
+          }
+        />
       </div>
     ),
     [logs.length]
@@ -80,78 +87,79 @@ const Logs: React.FC = () => {
       title="Логи"
       contentClassName="flex flex-col"
       header={
-        <button
-          type="button"
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          className="text-destructive"
           title="Очистить логи"
           aria-label="Очистить логи"
-          className="cursor-pointer p-1.5 rounded-md text-destructive transition-all duration-150 active:scale-[0.9] active:duration-75 hover:opacity-80 outline-none focus-visible:ring-2 focus-visible:ring-stroke"
           onClick={() => {
             clearLogs()
             setLogs([])
           }}
         >
           <Trash2 className="size-4" />
-        </button>
+        </Button>
       }
     >
-      <div className="flex flex-col h-full">
-      <div className="px-4 py-2 flex items-center gap-2">
-        <Input
-          className="h-8 text-sm"
-          value={filter}
-          placeholder="Фильтр..."
-          onChange={(e) => setFilter(e.target.value)}
-        />
-        {(['all', 'tgws', 'zapret', 'app'] as const).map((s) => (
+      <div className="flex h-full flex-col">
+        <div className="flex items-center gap-2 px-4 py-2">
+          <Input
+            className="h-8 text-sm"
+            value={filter}
+            placeholder="Фильтр..."
+            onChange={(e) => setFilter(e.target.value)}
+          />
+          {(['all', 'tgws', 'zapret', 'app'] as const).map((s) => (
+            <Button
+              key={s}
+              size="sm"
+              variant={sourceFilter === s ? 'default' : 'outline'}
+              onClick={() => setSourceFilter(s)}
+            >
+              {sourceLabels[s]}
+            </Button>
+          ))}
           <Button
-            key={s}
-            size="sm"
-            variant={sourceFilter === s ? 'default' : 'outline'}
-            onClick={() => setSourceFilter(s)}
+            size="icon-sm"
+            className={cn('p-0', trace && 'bg-primary text-primary-foreground')}
+            variant={trace ? 'default' : 'outline'}
+            title="Следовать за хвостом"
+            aria-label="Следовать за хвостом"
+            aria-pressed={trace}
+            onClick={toggleTrace}
           >
-            {sourceLabels[s]}
+            <MapPin className="size-4" />
           </Button>
-        ))}
-        <Button
-          size="icon-sm"
-          className={cn('p-0', trace && 'bg-primary text-primary-foreground')}
-          variant={trace ? 'default' : 'outline'}
-          title="Следовать за хвостом"
-          aria-label="Следовать за хвостом"
-          aria-pressed={trace}
-          onClick={toggleTrace}
-        >
-          <MapPin className="size-4" />
-        </Button>
-      </div>
-      <Separator />
-      <div className="flex-1 min-h-0 font-mono text-xs">
-        <Virtuoso
-          ref={virtuosoRef}
-          data={filteredLogs}
-          initialTopMostItemIndex={Math.max(0, filteredLogs.length - 1)}
-          followOutput={trace}
-          components={{ EmptyPlaceholder }}
-          itemContent={(_i, log) => (
-            <div className="px-4 py-0.5 flex gap-2 items-baseline hover:bg-accent/20">
-              <span className="text-muted-foreground shrink-0">{formatLogTime(log.time)}</span>
-              <span className={cn('shrink-0 font-semibold w-14', sourceColor[log.source])}>
-                {log.source}
-              </span>
-              <span
-                className={cn(
-                  'shrink-0 w-10',
-                  log.type === 'error' && 'text-red-500',
-                  log.type === 'warn' && 'text-yellow-500'
-                )}
-              >
-                {log.type}
-              </span>
-              <span className="break-all whitespace-pre-wrap">{log.payload}</span>
-            </div>
-          )}
-        />
-      </div>
+        </div>
+        <Separator />
+        <div className="flex-1 min-h-0 font-mono text-xs">
+          <Virtuoso
+            ref={virtuosoRef}
+            data={filteredLogs}
+            initialTopMostItemIndex={Math.max(0, filteredLogs.length - 1)}
+            followOutput={trace}
+            components={{ EmptyPlaceholder }}
+            itemContent={(_i, log) => (
+              <div className="px-4 py-0.5 flex gap-2 items-baseline hover:bg-accent/20">
+                <span className="text-muted-foreground shrink-0">{formatLogTime(log.time)}</span>
+                <span className={cn('shrink-0 font-semibold w-14', sourceColor[log.source])}>
+                  {log.source}
+                </span>
+                <span
+                  className={cn(
+                    'shrink-0 w-10',
+                    log.type === 'error' && 'text-destructive',
+                    log.type === 'warn' && 'text-warning'
+                  )}
+                >
+                  {log.type}
+                </span>
+                <span className="break-all whitespace-pre-wrap">{log.payload}</span>
+              </div>
+            )}
+          />
+        </div>
       </div>
     </BasePage>
   )

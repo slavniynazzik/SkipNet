@@ -12,12 +12,21 @@ import { useZapretTestStore } from '@renderer/store/zapret-test-store'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { useUpdateCheck } from '@renderer/hooks/use-update-check'
 import {
-  tgwsStart, tgwsStop, tgwsRestart,
-  zapretStart, zapretStop, zapretRestart,
+  tgwsStart,
+  tgwsStop,
+  tgwsRestart,
+  zapretStart,
+  zapretStop,
+  zapretRestart,
   getAppVersion
 } from '@renderer/utils/ipc'
 import { Button } from '@renderer/components/ui/button'
-import { POWER_ON_BANNER_STYLE, BUNDLED_TGWS_VERSION, BUNDLED_ZAPRET_VERSION } from '@renderer/lib/utils'
+import {
+  POWER_ON_BANNER_STYLE,
+  POWER_OFF_BANNER_STYLE,
+  BUNDLED_TGWS_VERSION,
+  BUNDLED_ZAPRET_VERSION
+} from '@renderer/lib/utils'
 import { updateBannerVisible } from '@renderer/lib/update-check'
 import { RotateCw, Sparkles, X } from 'lucide-react'
 import Power from '@renderer/assets/on_icon.svg'
@@ -34,7 +43,12 @@ interface PowerToggleProps {
 }
 
 const PowerToggle: React.FC<PowerToggleProps> = ({
-  label, status, onToggle, version, disabled = false, disabledReason
+  label,
+  status,
+  onToggle,
+  version,
+  disabled = false,
+  disabledReason
 }) => {
   const { t } = useTranslation()
   const [pending, setPending] = useState<null | boolean>(null)
@@ -115,15 +129,13 @@ const PowerToggle: React.FC<PowerToggleProps> = ({
         }`}
       >
         <div
-          className={`w-32 h-32 rounded-full flex items-center justify-center transition-all duration-300 bg-radial-[at_30%_45%] backdrop-blur-xl border-2 ${
-            isSelected
-              ? 'from-gradient-start-power-on/60 to-gradient-end-power-on/60 border-stroke-power-on'
-              : 'from-gradient-start-power-off/60 to-gradient-end-power-off/60 border-stroke-power-off'
+          className={`power-disc flex h-32 w-32 items-center justify-center rounded-full border-2 backdrop-blur-xl transition-all duration-300 ${
+            isSelected ? 'power-disc-on border-stroke-power-on' : 'border-stroke-power-off'
           }`}
         >
           <div className="relative size-16">
             <Spinner
-              className={`absolute inset-0 m-auto size-16 text-[#FAFAFA] transition-all duration-300 ease-out ${
+              className={`absolute inset-0 m-auto size-16 text-foreground transition-all duration-300 ease-out ${
                 loading ? 'opacity-100 scale-100' : 'opacity-0 scale-90'
               }`}
             />
@@ -162,19 +174,19 @@ const PowerToggle: React.FC<PowerToggleProps> = ({
       </div>
 
       {version && (
-        <div className="mt-1 text-[11px] text-foreground/60 text-center tabular-nums">
+        <div className="mt-1 text-center text-xs tabular-nums text-muted-foreground">
           v{version}
         </div>
       )}
 
       {disabled && disabledReason && (
-        <div className="mt-1 max-w-[180px] text-[11px] text-foreground/70 text-center leading-tight">
+        <div className="mt-1 max-w-44 text-center text-xs leading-tight text-muted-foreground">
           {disabledReason}
         </div>
       )}
 
       {status.lastError && (
-        <div className="mt-2 text-[11px] text-stroke-power-off text-center max-w-xs truncate">
+        <div className="mt-2 max-w-xs truncate text-center text-xs text-destructive">
           {status.lastError}
         </div>
       )}
@@ -189,9 +201,9 @@ interface UpdateNoticeProps {
   onDismiss: () => void
 }
 const UpdateNotice: React.FC<UpdateNoticeProps> = ({ title, subtitle, onDetails, onDismiss }) => (
-  <div className="relative flex items-center gap-3 rounded-lg border border-stroke bg-card/70 backdrop-blur-xl px-4 py-2.5">
-    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/15 text-primary">
-      <Sparkles className="h-4 w-4" />
+  <div className="relative flex flex-wrap items-center gap-3 rounded-xl border border-stroke bg-card/70 px-4 py-2.5 backdrop-blur-xl">
+    <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary">
+      <Sparkles className="size-4" />
     </div>
     <div className="min-w-0 flex-1">
       <div className="text-sm font-medium truncate text-foreground">{title}</div>
@@ -209,7 +221,7 @@ const UpdateNotice: React.FC<UpdateNoticeProps> = ({ title, subtitle, onDetails,
         title="Скрыть"
         aria-label="Скрыть уведомление"
       >
-        <X className="h-3.5 w-3.5" />
+        <X className="size-3.5" />
       </Button>
     </div>
   </div>
@@ -299,12 +311,7 @@ const Home: React.FC = () => {
         // border that the big disabled power buttons use, so the visual
         // language stays consistent: red = "nothing is running".
         toast.info('Нет запущенных процессов для перезагрузки', {
-          style: {
-            background:
-              'radial-gradient(at 30% 45%, color-mix(in oklab, var(--gradient-start-power-off) 60%, transparent), color-mix(in oklab, var(--gradient-end-power-off) 60%, transparent))',
-            borderColor: 'var(--stroke-power-off)',
-            color: 'var(--foreground)'
-          }
+          style: POWER_OFF_BANNER_STYLE
         })
         return
       }
@@ -334,9 +341,9 @@ const Home: React.FC = () => {
 
   return (
     <BasePage>
-      <div className="relative flex flex-col h-full">
+      <div className="relative flex min-h-full flex-col">
         {(showZapretBanner || showTgwsBanner) && (
-          <div className="px-4 pt-2 space-y-2">
+          <div className="relative z-10 space-y-2 px-4 pt-2 md:absolute md:inset-x-0 md:top-0">
             {showZapretBanner && zapretUpdate && (
               <UpdateNotice
                 title={`Доступно обновление Zapret — v${zapretUpdate.latest}`}
@@ -360,13 +367,19 @@ const Home: React.FC = () => {
             label="Telegram"
             status={tgws}
             onToggle={toggleTgws}
-            version={appConfig?.tgws?.installedVersion ?? tgwsUpdate?.installed ?? BUNDLED_TGWS_VERSION}
+            version={
+              appConfig?.tgws?.installedVersion ?? tgwsUpdate?.installed ?? BUNDLED_TGWS_VERSION
+            }
           />
           <PowerToggle
             label="Zapret"
             status={zapret}
             onToggle={toggleZapret}
-            version={appConfig?.zapret?.installedVersion ?? zapretUpdate?.installed ?? BUNDLED_ZAPRET_VERSION}
+            version={
+              appConfig?.zapret?.installedVersion ??
+              zapretUpdate?.installed ??
+              BUNDLED_ZAPRET_VERSION
+            }
             disabled={isZapretTesting}
             disabledReason={
               isZapretTesting
@@ -387,7 +400,7 @@ const Home: React.FC = () => {
                 : 'Перезагрузить процессы'
             }
           >
-            <RotateCw className={`size-4 mr-1 ${reloading ? 'animate-spin' : ''}`} />
+            <RotateCw className={`size-4 ${reloading ? 'animate-spin' : ''}`} />
             Перезагрузить процессы
           </Button>
         </div>
@@ -398,7 +411,7 @@ const Home: React.FC = () => {
             package.json — auto-updater swaps it after each successful
             in-place upgrade. */}
         {appVersion && (
-          <div className="pointer-events-none absolute bottom-2 right-3 text-[11px] text-muted-foreground/70 select-none">
+          <div className="pointer-events-none absolute bottom-2 right-3 select-none text-xs text-muted-foreground/70">
             Текущая версия приложения <span className="font-mono">v{appVersion}</span>
           </div>
         )}

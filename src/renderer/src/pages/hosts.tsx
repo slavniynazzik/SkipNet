@@ -2,10 +2,8 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } f
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import {
-  AlertTriangle,
   FileText,
   Globe,
-  Info,
   Loader2,
   RefreshCw,
   RotateCcw,
@@ -17,9 +15,11 @@ import BasePage from '@renderer/components/base/base-page'
 import { Card, CardContent, CardHeader, CardTitle } from '@renderer/components/ui/card'
 import { Button } from '@renderer/components/ui/button'
 import { Input } from '@renderer/components/ui/input'
+import { Select } from '@renderer/components/ui/select'
 import { Switch } from '@renderer/components/ui/switch'
+import { Alert } from '@renderer/components/ui/alert'
+import { EmptyState } from '@renderer/components/ui/empty-state'
 import HostsServiceCard from '@renderer/components/hosts-service-card'
-import { cn } from '@renderer/lib/utils'
 import { pluralRu } from '@renderer/lib/plural'
 import { matchesService } from '@renderer/lib/hosts-search'
 import {
@@ -218,7 +218,9 @@ const Hosts: React.FC = () => {
     try {
       const result = await hostsUpdateCatalog()
       toast.success(
-        result.updated ? `Каталог обновлён до ${result.version}` : `Каталог уже актуален (${result.version})`
+        result.updated
+          ? `Каталог обновлён до ${result.version}`
+          : `Каталог уже актуален (${result.version})`
       )
       await reload()
     } catch (e) {
@@ -253,9 +255,7 @@ const Hosts: React.FC = () => {
   const skippedCount = state?.skippedIps?.length ?? 0
   const resolvedAt = state?.resolvedAt
   const resolvedHostnames = state?.resolvedIps ? Object.keys(state.resolvedIps).length : 0
-  const autoDisabledCount = state?.restoreSelection
-    ? Object.keys(state.restoreSelection).length
-    : 0
+  const autoDisabledCount = state?.restoreSelection ? Object.keys(state.restoreSelection).length : 0
   const autoCount = state
     ? Object.values(state.selection).filter((value) => value === 'auto').length
     : 0
@@ -282,16 +282,21 @@ const Hosts: React.FC = () => {
     <BasePage title="Редактор hosts">
       <div className="px-4 pb-6 space-y-4">
         <Card>
-          <CardContent className="space-y-4 pt-4">
+          <CardContent className="space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <div className="flex items-baseline gap-3">
-                  <span className="text-4xl font-bold text-primary">{enabledCount}</span>
+                  <span className="text-3xl font-bold text-primary">{enabledCount}</span>
                   <span className="text-sm text-muted-foreground">
-                    {pluralRu(enabledCount, ['сервис включён', 'сервиса включены', 'сервисов включены'])} в hosts
+                    {pluralRu(enabledCount, [
+                      'сервис включён',
+                      'сервиса включены',
+                      'сервисов включены'
+                    ])}{' '}
+                    в hosts
                   </span>
                 </div>
-                <div className="mt-1 text-[11px] text-muted-foreground">
+                <div className="mt-1 text-xs text-muted-foreground">
                   строк SkipNet в файле: {managedLines}
                   {catalogVersion ? ` · каталог ${catalogVersion}` : ''}
                   {checkedAt ? ` · каталог обновлён ${formatWhen(checkedAt)}` : ''}
@@ -306,25 +311,33 @@ const Hosts: React.FC = () => {
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => { void runAction('resolve', hostsRefreshAddresses) }}
+                  onClick={() => {
+                    void runAction('resolve', hostsRefreshAddresses)
+                  }}
                   disabled={uiBusy}
                   title="Запросить актуальные адреса через DoH и проверить их TLS-рукопожатием с нужным доменом (обычно 1–2 минуты)"
                 >
-                  {busyAction === 'resolve'
-                    ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    : <Globe className="h-3.5 w-3.5" />}
+                  {busyAction === 'resolve' ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Globe className="h-3.5 w-3.5" />
+                  )}
                   Обновить адреса
                 </Button>
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => { void runAction('recheck', () => hostsApply(true)) }}
+                  onClick={() => {
+                    void runAction('recheck', () => hostsApply(true))
+                  }}
                   disabled={uiBusy}
                   title="Проверить доступность адресов, подобрать DNS для режима «Авто» и переписать hosts без недоступных IP"
                 >
-                  {busyAction === 'recheck'
-                    ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    : <ShieldCheck className="h-3.5 w-3.5" />}
+                  {busyAction === 'recheck' ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                  )}
                   Проверить адреса
                 </Button>
                 <Button size="sm" variant="outline" onClick={openFile}>
@@ -334,20 +347,19 @@ const Hosts: React.FC = () => {
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => { void flushDns() }}
+                  onClick={() => {
+                    void flushDns()
+                  }}
                   disabled={uiBusy}
                 >
-                  {busyAction === 'dns'
-                    ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    : <RefreshCw className="h-3.5 w-3.5" />}
+                  {busyAction === 'dns' ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <RefreshCw className="h-3.5 w-3.5" />
+                  )}
                   Сбросить DNS
                 </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={restoreBackup}
-                  disabled={uiBusy}
-                >
+                <Button size="sm" variant="outline" onClick={restoreBackup} disabled={uiBusy}>
                   <RotateCcw className="h-3.5 w-3.5" />
                   Из бэкапа
                 </Button>
@@ -356,17 +368,15 @@ const Hosts: React.FC = () => {
 
             <div className="flex flex-wrap items-center gap-2 border-t border-stroke pt-3">
               <span className="text-xs text-muted-foreground">DNS для всех</span>
-              <select
+              <Select
+                size="sm"
                 value={state?.defaultDnsProfile ?? ''}
                 onChange={(event) => {
                   void runAction('dnsAll', () => hostsSetDnsForAll(event.target.value))
                 }}
                 disabled={!state || controlsLocked}
                 title="Профиль для всех включённых DNS-сервисов"
-                className={cn(
-                  'h-8 rounded-md border border-stroke bg-card/60 px-2 text-xs',
-                  'outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke'
-                )}
+                className="max-w-56"
               >
                 <option value="auto">Авто (подобрать)</option>
                 {profiles.map((profile) => (
@@ -374,28 +384,27 @@ const Hosts: React.FC = () => {
                     {profile.name}
                   </option>
                 ))}
-              </select>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={disableAll}
-                disabled={controlsLocked}
-              >
+              </Select>
+              <Button size="sm" variant="outline" onClick={disableAll} disabled={controlsLocked}>
                 <ShieldOff className="h-3.5 w-3.5" />
                 Выключить все
               </Button>
               <Button
                 size="sm"
                 variant="ghost"
-                onClick={() => { void updateCatalog() }}
+                onClick={() => {
+                  void updateCatalog()
+                }}
                 disabled={uiBusy}
               >
-                {busyAction === 'catalog'
-                  ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  : <RefreshCw className="h-3.5 w-3.5" />}
+                {busyAction === 'catalog' ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <RefreshCw className="h-3.5 w-3.5" />
+                )}
                 Обновить каталог
               </Button>
-              <div className="relative min-w-[220px] flex-1">
+              <div className="relative min-w-56 flex-1">
                 <Search className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   value={search}
@@ -409,182 +418,151 @@ const Hosts: React.FC = () => {
         </Card>
 
         {recovery?.recovered && (
-          <Card className="border-amber-500/40 bg-amber-500/5">
-            <CardContent className="pt-4">
-              <div className="flex items-center gap-2 text-sm font-medium">
-                <AlertTriangle className="h-4 w-4 text-amber-400" />
-                Состояние hosts восстановлено по файлу hosts
-              </div>
-              <div className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
-                {recovery.warning ??
-                  'Файл hosts-state.json был повреждён. Выбор сервисов восстановлен по управляемому блоку в hosts.'}
-                {recovery.corruptPath ? (
-                  <>
-                    {' '}Повреждённый файл сохранён:{' '}
-                    <code className="break-all text-[11px]">{recovery.corruptPath}</code>
-                  </>
-                ) : null}
-              </div>
-            </CardContent>
-          </Card>
+          <Alert tone="warning" title="Состояние hosts восстановлено по файлу hosts">
+            {recovery.warning ??
+              'Файл hosts-state.json был повреждён. Выбор сервисов восстановлен по управляемому блоку в hosts.'}
+            {recovery.corruptPath ? (
+              <>
+                {' '}
+                Повреждённый файл сохранён:{' '}
+                <code className="break-all text-xs">{recovery.corruptPath}</code>
+              </>
+            ) : null}
+          </Alert>
         )}
 
         {readWarning && (
-          <Card className="border-amber-500/40 bg-amber-500/5">
-            <CardContent className="pt-4">
-              <div className="flex items-center gap-2 text-sm font-medium">
-                <AlertTriangle className="h-4 w-4 text-amber-400" />
-                Не удалось прочитать файл hosts
-              </div>
-              <div className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
-                {readWarning} Показаны сохранённые настройки; файл hosts не изменялся.
-              </div>
-            </CardContent>
-          </Card>
+          <Alert tone="warning" title="Не удалось прочитать файл hosts">
+            {readWarning} Показаны сохранённые настройки; файл hosts не изменялся.
+          </Alert>
         )}
 
         {legacyPresent && (
-          <Card className="border-amber-500/40 bg-amber-500/5">
-            <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-4">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 text-sm font-medium">
-                  <AlertTriangle className="h-4 w-4 text-amber-400" />
-                  Найден блок ZapretGUI
-                </div>
-                <div className="mt-0.5 text-[11px] text-muted-foreground">
-                  Импортируйте его сервисы и замените блок, иначе две программы будут
-                  перезаписывать друг друга.
-                </div>
-              </div>
-              <Button
-                size="sm"
-                onClick={importLegacy}
-                disabled={uiBusy}
-              >
-                {busyAction === 'import' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+          <Alert
+            tone="warning"
+            title="Найден блок ZapretGUI"
+            action={
+              <Button size="sm" onClick={importLegacy} disabled={uiBusy}>
+                {busyAction === 'import' && <Loader2 className="size-3.5 animate-spin" />}
                 Импортировать и заменить
               </Button>
-            </CardContent>
-          </Card>
+            }
+          >
+            Импортируйте его сервисы и замените блок, иначе две программы будут перезаписывать друг
+            друга.
+          </Alert>
         )}
 
         {status?.legacy.skipNet && !legacyPresent && (
-          <Card className="border-sky-500/40 bg-sky-500/5">
-            <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-4">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 text-sm font-medium">
-                  <Info className="h-4 w-4 text-sky-400" />
-                  Найден старый блок SkipNet
-                </div>
-                <div className="mt-0.5 text-[11px] text-muted-foreground">
-                  Записи Telegram и GitHub будут перенесены в новый редактор, после чего старый
-                  блок будет удалён.
-                </div>
-              </div>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={importLegacy}
-                disabled={uiBusy}
-              >
+          <Alert
+            tone="info"
+            title="Найден старый блок SkipNet"
+            action={
+              <Button size="sm" variant="outline" onClick={importLegacy} disabled={uiBusy}>
                 Перенести и применить
               </Button>
-            </CardContent>
-          </Card>
+            }
+          >
+            Записи Telegram и GitHub будут перенесены в новый редактор, после чего старый блок будет
+            удалён.
+          </Alert>
         )}
 
         {(status?.externalChange || status?.needsReapply) &&
           !legacyPresent &&
           !status?.legacy.skipNet && (
-            <Card className="border-sky-500/40 bg-sky-500/5">
-              <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-4">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 text-sm font-medium">
-                    <Info className="h-4 w-4 text-sky-400" />
-                    {status.needsReapply && !status.externalChange
-                      ? 'Каталог обновлён — примените новые адреса'
-                      : 'Файл hosts изменён вне SkipNet'}
-                  </div>
-                  <div className="mt-0.5 text-[11px] text-muted-foreground">
-                    {status.needsReapply && !status.externalChange
-                      ? 'В каталоге изменились адреса. Нажмите «Применить настройки», чтобы записать их в hosts.'
-                      : 'Управляемый блок не совпадает с сохранённым состоянием. Применение настроек перезапишет только блок SkipNet, остальные строки сохранятся.'}
-                  </div>
-                </div>
+            <Alert
+              tone="info"
+              title={
+                status.needsReapply && !status.externalChange
+                  ? 'Каталог обновлён — примените новые адреса'
+                  : 'Файл hosts изменён вне SkipNet'
+              }
+              action={
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => { void runAction('apply', hostsApply) }}
+                  onClick={() => {
+                    void runAction('apply', hostsApply)
+                  }}
                   disabled={uiBusy}
                 >
                   Применить настройки
                 </Button>
-              </CardContent>
-            </Card>
+              }
+            >
+              {status.needsReapply && !status.externalChange
+                ? 'В каталоге изменились адреса. Нажмите «Применить настройки», чтобы записать их в hosts.'
+                : 'Управляемый блок не совпадает с сохранённым состоянием. Применение настроек перезапишет только блок SkipNet, остальные строки сохранятся.'}
+            </Alert>
           )}
 
         {(skippedCount > 0 || autoDisabledCount > 0) &&
           !legacyPresent &&
           !status?.legacy.skipNet && (
-          <Card className="border-amber-500/40 bg-amber-500/5">
-            <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-4">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 text-sm font-medium">
-                  <Info className="h-4 w-4 text-amber-400" />
-                  {skippedCount > 0
-                    ? `Пропущено недоступных адресов: ${skippedCount}`
-                    : `Автоматически выключено сервисов: ${autoDisabledCount}`}
+            <Alert
+              tone="warning"
+              title={
+                skippedCount > 0
+                  ? `Пропущено недоступных адресов: ${skippedCount}`
+                  : `Автоматически выключено сервисов: ${autoDisabledCount}`
+              }
+              action={
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      void runAction('resolve', hostsRefreshAddresses)
+                    }}
+                    disabled={uiBusy}
+                  >
+                    {busyAction === 'resolve' ? (
+                      <Loader2 className="size-3.5 animate-spin" />
+                    ) : (
+                      <Globe className="size-3.5" />
+                    )}
+                    Подобрать живые
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      void runAction('recheck', () => hostsApply(true))
+                    }}
+                    disabled={uiBusy}
+                  >
+                    Проверить снова
+                  </Button>
                 </div>
-                {autoDisabledCount > 0 && skippedCount > 0 && (
-                  <div className="mt-0.5 text-[11px] text-muted-foreground">
-                    Автоматически выключено сервисов: {autoDisabledCount}
-                  </div>
-                )}
-                <div className="mt-0.5 text-[11px] text-muted-foreground">
-                  Эти IP не отвечают на порту 443 и не записываются в hosts — иначе каждое
-                  соединение ждало бы таймаут. Нажмите «Подобрать живые»: SkipNet запросит
-                  актуальные адреса через DoH и проверит каждый TLS-рукопожатием
-                  (обычно 1–2 минуты).
-                </div>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  size="sm"
-                  onClick={() => { void runAction('resolve', hostsRefreshAddresses) }}
-                  disabled={uiBusy}
-                >
-                  {busyAction === 'resolve'
-                    ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    : <Globe className="h-3.5 w-3.5" />}
-                  Подобрать живые
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => { void runAction('recheck', () => hostsApply(true)) }}
-                  disabled={uiBusy}
-                >
-                  Проверить снова
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        )}
+              }
+            >
+              {autoDisabledCount > 0 && skippedCount > 0 && (
+                <div>Автоматически выключено сервисов: {autoDisabledCount}</div>
+              )}
+              Эти IP не отвечают на порту 443 и не записываются в hosts — иначе каждое соединение
+              ждало бы таймаут. Нажмите «Подобрать живые»: SkipNet запросит актуальные адреса через
+              DoH и проверит каждый TLS-рукопожатием (обычно 1–2 минуты).
+            </Alert>
+          )}
 
         {error && (
-          <Card className="border-red-500/40">
-            <CardContent className="pt-4">
-              <p className="text-sm text-red-400">{error}</p>
+          <Alert
+            tone="danger"
+            title="Ошибка hosts"
+            action={
               <Button
                 size="sm"
                 variant="outline"
-                className="mt-2"
-                onClick={() => { void reload() }}
+                onClick={() => {
+                  void reload()
+                }}
               >
                 Повторить
               </Button>
-            </CardContent>
-          </Card>
+            }
+          >
+            {error}
+          </Alert>
         )}
 
         {loading ? (
@@ -600,14 +578,17 @@ const Hosts: React.FC = () => {
                   <span className="text-xs font-normal text-muted-foreground">
                     {section.enabled} из {section.total}
                   </span>
-                  <span className="text-[11px] font-normal text-muted-foreground">
+                  <span className="text-xs font-normal text-muted-foreground">
                     · {section.hint}
                   </span>
                 </CardTitle>
               </CardHeader>
               <CardContent>
                 {section.services.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">Ничего не найдено.</p>
+                  <EmptyState
+                    title="Ничего не найдено"
+                    description="Измените поисковый запрос или DNS-профиль — в этом разделе нет подходящих сервисов."
+                  />
                 ) : (
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                     {section.services.map((service) => (
@@ -641,9 +622,9 @@ const Hosts: React.FC = () => {
                   <ShieldOff className="h-4 w-4 text-muted-foreground" />
                   Блокировать активацию Adobe
                 </div>
-                <div className="mt-0.5 text-[11px] text-muted-foreground">
-                  {status?.adobeEntries ?? 0} серверов перенаправляются на 127.0.0.1. Выключено
-                  по умолчанию.
+                <div className="mt-0.5 text-xs text-muted-foreground">
+                  {status?.adobeEntries ?? 0} серверов перенаправляются на 127.0.0.1. Выключено по
+                  умолчанию.
                 </div>
               </div>
               <Switch
@@ -658,7 +639,7 @@ const Hosts: React.FC = () => {
           </CardContent>
         </Card>
 
-        <p className="text-[11px] leading-relaxed text-muted-foreground">
+        <p className="text-xs leading-relaxed text-muted-foreground">
           hosts помогает при DNS-блокировках и подмене DNS. При DPI/SNI-блокировках (YouTube,
           Discord и подобные сервисы) используйте Zapret —{' '}
           <button

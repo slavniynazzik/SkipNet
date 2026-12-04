@@ -5,7 +5,12 @@ import { useTheme } from 'next-themes'
 import i18n from './i18n'
 import routes from '@renderer/routes'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
-import { applyTheme, setNativeTheme, wallpaperResolve, type WallpaperState } from '@renderer/utils/ipc'
+import {
+  applyTheme,
+  setNativeTheme,
+  wallpaperResolve,
+  type WallpaperState
+} from '@renderer/utils/ipc'
 import { SidebarProvider } from '@renderer/components/ui/sidebar'
 import AppSidebar from '@renderer/components/app-sidebar'
 import AppUpdateOverlay from '@renderer/components/app-update-overlay'
@@ -132,7 +137,7 @@ const App: React.FC = () => {
         <img
           src={mapBg}
           alt=""
-          className={`pointer-events-none absolute inset-0 opacity-65 w-full h-full object-cover z-0 transition-[filter] duration-500 ${
+          className={`pointer-events-none absolute inset-0 opacity-65 w-full h-full object-cover z-0 transition-all duration-500 ${
             isHome ? '' : 'blur-3xl'
           }`}
         />
@@ -176,7 +181,7 @@ const App: React.FC = () => {
         </div>
       )}
       {platform === 'darwin' && (
-        <div className="fixed top-0.5 -left-1 h-14.25 flex items-center pl-3 z-100 app-drag">
+        <div className="fixed top-0.5 -left-1 h-header flex items-center pl-3 z-100 app-drag">
           <WindowControls />
         </div>
       )}

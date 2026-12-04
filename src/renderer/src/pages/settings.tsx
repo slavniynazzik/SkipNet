@@ -7,6 +7,7 @@ import { tgwsPatch, zapretPatch } from '@renderer/lib/config-patch'
 import { Card, CardContent, CardHeader, CardTitle } from '@renderer/components/ui/card'
 import { Label } from '@renderer/components/ui/label'
 import { Switch } from '@renderer/components/ui/switch'
+import { SettingRow } from '@renderer/components/ui/setting-row'
 import { Button } from '@renderer/components/ui/button'
 import { appRelaunch, getAppVersion } from '@renderer/utils/ipc'
 import BasePage from '@renderer/components/base/base-page'
@@ -127,219 +128,207 @@ const Settings: React.FC = () => {
   return (
     <BasePage title="Настройки">
       <div className="px-4 pb-6 space-y-4">
-      <Card>
-        <CardHeader>
-          <CardTitle>Внешний вид</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <div>
-            <Label className="text-sm">Тема</Label>
-            <div className="flex gap-2 mt-2">
-              {themes.map((theme) => (
-                <Button
-                  key={theme}
-                  size="sm"
-                  variant={appConfig?.appTheme === theme ? 'default' : 'outline'}
-                  onClick={() => { void patchAppConfig({ appTheme: theme }) }}
-                >
-                  {themeLabels[theme]}
-                </Button>
-              ))}
+        <Card>
+          <CardHeader>
+            <CardTitle>Внешний вид</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div>
+              <Label className="text-sm">Тема</Label>
+              <div className="flex gap-2 mt-2">
+                {themes.map((theme) => (
+                  <Button
+                    key={theme}
+                    size="sm"
+                    variant={appConfig?.appTheme === theme ? 'default' : 'outline'}
+                    onClick={() => {
+                      void patchAppConfig({ appTheme: theme })
+                    }}
+                  >
+                    {themeLabels[theme]}
+                  </Button>
+                ))}
+              </div>
             </div>
-          </div>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
 
-      <WallpaperCard />
+        <WallpaperCard />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Запуск</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="flex items-center justify-between">
-            <Label htmlFor="settings-auto-launch" className="text-sm">
-              Запускать при входе в Windows
-            </Label>
-            <Switch
-              id="settings-auto-launch"
-              checked={appConfig?.autoLaunch ?? false}
-              onCheckedChange={(v) => { void patchAppConfig({ autoLaunch: v }) }}
-            />
-          </div>
-          <div className="flex items-center justify-between">
-            <Label htmlFor="settings-silent-start" className="text-sm">
-              Тихий старт (без окна)
-            </Label>
-            <Switch
-              id="settings-silent-start"
-              checked={appConfig?.silentStart ?? false}
-              onCheckedChange={(v) => { void patchAppConfig({ silentStart: v }) }}
-            />
-          </div>
-          <div className="flex items-center justify-between">
-            <Label htmlFor="settings-tgws-autostart" className="text-sm">
-              Автозапуск Telegram
-            </Label>
-            <Switch
-              id="settings-tgws-autostart"
-              checked={appConfig?.tgws?.autoStart ?? false}
-              disabled={!appConfig?.tgws}
-              onCheckedChange={(v) => { void patchAppConfig(tgwsPatch({ autoStart: v })) }}
-            />
-          </div>
-          <div className="flex items-center justify-between">
-            <Label htmlFor="settings-zapret-autostart" className="text-sm">
-              Автозапуск Zapret
-            </Label>
-            <Switch
-              id="settings-zapret-autostart"
-              checked={appConfig?.zapret?.autoStart ?? false}
-              disabled={!appConfig?.zapret}
-              onCheckedChange={(v) => { void patchAppConfig(zapretPatch({ autoStart: v })) }}
-            />
-          </div>
-        </CardContent>
-      </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Запуск</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <SettingRow label="Запускать при входе в Windows" htmlFor="settings-auto-launch">
+              <Switch
+                id="settings-auto-launch"
+                checked={appConfig?.autoLaunch ?? false}
+                onCheckedChange={(v) => {
+                  void patchAppConfig({ autoLaunch: v })
+                }}
+              />
+            </SettingRow>
+            <SettingRow label="Тихий старт (без окна)" htmlFor="settings-silent-start">
+              <Switch
+                id="settings-silent-start"
+                checked={appConfig?.silentStart ?? false}
+                onCheckedChange={(v) => {
+                  void patchAppConfig({ silentStart: v })
+                }}
+              />
+            </SettingRow>
+            <SettingRow label="Автозапуск Telegram" htmlFor="settings-tgws-autostart">
+              <Switch
+                id="settings-tgws-autostart"
+                checked={appConfig?.tgws?.autoStart ?? false}
+                disabled={!appConfig?.tgws}
+                onCheckedChange={(v) => {
+                  void patchAppConfig(tgwsPatch({ autoStart: v }))
+                }}
+              />
+            </SettingRow>
+            <SettingRow label="Автозапуск Zapret" htmlFor="settings-zapret-autostart">
+              <Switch
+                id="settings-zapret-autostart"
+                checked={appConfig?.zapret?.autoStart ?? false}
+                disabled={!appConfig?.zapret}
+                onCheckedChange={(v) => {
+                  void patchAppConfig(zapretPatch({ autoStart: v }))
+                }}
+              />
+            </SettingRow>
+          </CardContent>
+        </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Интерфейс</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex flex-col">
-              <Label htmlFor="settings-tray-icon" className="text-sm">
-                Иконка в трее
-              </Label>
-              <span className="text-xs text-muted-foreground">
-                Если выключена — при нажатии на «X» приложение полностью закрывается и
-                завершает работу.
-              </span>
-            </div>
-            <Switch
-              id="settings-tray-icon"
-              checked={!(appConfig?.disableTray ?? false)}
-              onCheckedChange={(v) => { void patchAppConfig({ disableTray: !v }) }}
-            />
-          </div>
-          <div className="flex items-center justify-between">
-            <div className="flex flex-col">
-              <Label htmlFor="settings-taskbar-icon" className="text-sm">
-                Убрать иконку с панели задач
-              </Label>
-              <span className="text-xs text-muted-foreground">
-                Не применяется, если иконка в трее выключена: в этом случае «X»
-                полностью закрывает приложение.
-              </span>
-            </div>
-            <Switch
-              id="settings-taskbar-icon"
-              checked={appConfig?.hideTaskbarIcon ?? false}
-              onCheckedChange={(v) => { void patchAppConfig({ hideTaskbarIcon: v }) }}
-            />
-          </div>
-        </CardContent>
-      </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Интерфейс</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <SettingRow
+              label="Иконка в трее"
+              htmlFor="settings-tray-icon"
+              description="Если выключена — при нажатии на «X» приложение полностью закрывается и завершает работу."
+            >
+              <Switch
+                id="settings-tray-icon"
+                checked={!(appConfig?.disableTray ?? false)}
+                onCheckedChange={(v) => {
+                  void patchAppConfig({ disableTray: !v })
+                }}
+              />
+            </SettingRow>
+            <SettingRow
+              label="Убрать иконку с панели задач"
+              htmlFor="settings-taskbar-icon"
+              description="Не применяется, если иконка в трее выключена: в этом случае «X» полностью закрывает приложение."
+            >
+              <Switch
+                id="settings-taskbar-icon"
+                checked={appConfig?.hideTaskbarIcon ?? false}
+                onCheckedChange={(v) => {
+                  void patchAppConfig({ hideTaskbarIcon: v })
+                }}
+              />
+            </SettingRow>
+          </CardContent>
+        </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Обновления</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex flex-col">
-              <Label htmlFor="settings-auto-update" className="text-sm">
-                Проверять обновления автоматически
-              </Label>
+        <Card>
+          <CardHeader>
+            <CardTitle>Обновления</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <SettingRow
+              label="Проверять обновления автоматически"
+              htmlFor="settings-auto-update"
+              description="Показывает окно обновления SkipNet, когда выходит новая версия."
+            >
+              <Switch
+                id="settings-auto-update"
+                checked={appConfig?.autoCheckUpdate ?? true}
+                onCheckedChange={(v) => {
+                  void patchAppConfig({ autoCheckUpdate: v })
+                }}
+              />
+            </SettingRow>
+            <SettingRow
+              label="SkipNet"
+              description={`Установлено: v${appVersion ?? '…'}${availableLabel(appUpdate)}`}
+            >
+              <span className="text-xs text-muted-foreground">Приложение</span>
+            </SettingRow>
+            <SettingRow
+              label="Telegram WS (TgWsProxy)"
+              description={`Установлено: v${appConfig?.tgws?.installedVersion ?? BUNDLED_TGWS_VERSION}${availableLabel(tgwsUpdate)}`}
+            >
+              <span className="text-xs text-muted-foreground">Компонент</span>
+            </SettingRow>
+            <SettingRow
+              label="Zapret"
+              description={`Установлено: v${appConfig?.zapret?.installedVersion ?? BUNDLED_ZAPRET_VERSION}${availableLabel(zapretUpdate)}`}
+            >
+              <span className="text-xs text-muted-foreground">Компонент</span>
+            </SettingRow>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stroke pt-3">
               <span className="text-xs text-muted-foreground">
-                Показывает окно обновления SkipNet, когда выходит новая версия.
+                Проверка идёт через GitHub, при блокировке — через резервное зеркало.
               </span>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={checkingUpdates}
+                onClick={() => {
+                  void checkUpdates()
+                }}
+              >
+                {checkingUpdates ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <RefreshCw className="size-3.5" />
+                )}
+                Проверить обновления
+              </Button>
             </div>
-            <Switch
-              id="settings-auto-update"
-              checked={appConfig?.autoCheckUpdate ?? true}
-              onCheckedChange={(v) => { void patchAppConfig({ autoCheckUpdate: v }) }}
-            />
-          </div>
-          <div className="flex items-center justify-between">
-            <div className="flex flex-col">
-              <Label className="text-sm">SkipNet</Label>
-              <span className="text-xs text-muted-foreground">
-                Установлено: v{appVersion ?? '…'}
-                {availableLabel(appUpdate)}
-              </span>
-            </div>
-          </div>
-          <div className="flex items-center justify-between">
-            <div className="flex flex-col">
-              <Label className="text-sm">Telegram WS (TgWsProxy)</Label>
-              <span className="text-xs text-muted-foreground">
-                Установлено: v{appConfig?.tgws?.installedVersion ?? BUNDLED_TGWS_VERSION}
-                {availableLabel(tgwsUpdate)}
-              </span>
-            </div>
-          </div>
-          <div className="flex items-center justify-between">
-            <div className="flex flex-col">
-              <Label className="text-sm">Zapret</Label>
-              <span className="text-xs text-muted-foreground">
-                Установлено: v{appConfig?.zapret?.installedVersion ?? BUNDLED_ZAPRET_VERSION}
-                {availableLabel(zapretUpdate)}
-              </span>
-            </div>
-          </div>
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-xs text-muted-foreground">
-              Проверка идёт через GitHub, при блокировке — через резервное зеркало.
-            </span>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Дополнительно</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <SettingRow
+              label="Отключить аппаратное ускорение"
+              htmlFor="settings-disable-gpu"
+              description="Изменение применится после перезапуска приложения."
+            >
+              <Switch
+                id="settings-disable-gpu"
+                checked={appConfig?.disableGPU ?? false}
+                onCheckedChange={(v) => {
+                  void patchAppConfig({ disableGPU: v })
+                }}
+              />
+            </SettingRow>
             <Button
               size="sm"
               variant="outline"
-              disabled={checkingUpdates}
-              onClick={() => { void checkUpdates() }}
+              onClick={async () => {
+                try {
+                  await appRelaunch()
+                } catch (e) {
+                  toast.error('Не удалось перезапустить приложение', {
+                    description: e instanceof Error ? e.message : String(e)
+                  })
+                }
+              }}
             >
-              {checkingUpdates
-                ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                : <RefreshCw className="h-3.5 w-3.5" />}
-              Проверить обновления
+              Перезапустить приложение
             </Button>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Дополнительно</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="flex items-center justify-between">
-            <Label htmlFor="settings-disable-gpu" className="text-sm">
-              Отключить аппаратное ускорение (нужен перезапуск)
-            </Label>
-            <Switch
-              id="settings-disable-gpu"
-              checked={appConfig?.disableGPU ?? false}
-              onCheckedChange={(v) => { void patchAppConfig({ disableGPU: v }) }}
-            />
-          </div>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={async () => {
-              try {
-                await appRelaunch()
-              } catch (e) {
-                toast.error('Не удалось перезапустить приложение', {
-                  description: e instanceof Error ? e.message : String(e)
-                })
-              }
-            }}
-          >
-            Перезапустить приложение
-          </Button>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
       </div>
     </BasePage>
   )

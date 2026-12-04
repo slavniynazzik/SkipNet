@@ -4,6 +4,9 @@
 
 :root {
   --radius: 0.625rem;
+  /* Shared chrome height (page header + sidebar header). One source of truth:
+     BasePage, AppSidebar and the macOS window controls all read this. */
+  --header-h: 3.5rem;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(0.9851 0 0);
@@ -44,6 +47,8 @@
   --success-foreground: oklch(1 0 0);
   --warning: oklch(0.769 0.188 70.08);
   --warning-foreground: oklch(0.205 0 0);
+  --info: oklch(0.62 0.13 240);
+  --info-foreground: oklch(1 0 0);
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.205 0 0);
@@ -94,6 +99,8 @@
   --success-foreground: oklch(1 0 0);
   --warning: oklch(0.769 0.188 70.08);
   --warning-foreground: oklch(0.205 0 0);
+  --info: oklch(0.72 0.13 240);
+  --info-foreground: oklch(0.145 0 0);
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);
@@ -141,6 +148,8 @@
   --color-success-foreground: var(--success-foreground);
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -169,6 +178,36 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+}
+
+@layer utilities {
+  /* Chrome heights derive from --header-h so the header, sidebar logo row and
+     page content can never drift apart. */
+  .h-header {
+    height: var(--header-h);
+  }
+  .h-page-content {
+    height: calc(100vh - var(--header-h));
+  }
+  .z-modal {
+    z-index: 200;
+  }
+  /* Power discs: gradient lives here instead of an arbitrary utility in JSX. */
+  .power-disc {
+    background-image: radial-gradient(
+      at 30% 45%,
+      color-mix(
+        in oklab,
+        var(--power-disc-start, var(--gradient-start-power-off)) 60%,
+        transparent
+      ),
+      color-mix(in oklab, var(--power-disc-end, var(--gradient-end-power-off)) 60%, transparent)
+    );
+  }
+  .power-disc-on {
+    --power-disc-start: var(--gradient-start-power-on);
+    --power-disc-end: var(--gradient-end-power-on);
   }
 }
 
@@ -259,12 +298,11 @@
   margin-left: 0 !important;
   color: var(--foreground) !important;
   border-color: var(--stroke-power-on) !important;
-  background:
-    linear-gradient(
-      135deg,
-      color-mix(in oklab, var(--gradient-start-power-on) 56%, transparent),
-      color-mix(in oklab, var(--gradient-end-power-on) 56%, transparent)
-    ) !important;
+  background: linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--gradient-start-power-on) 56%, transparent),
+    color-mix(in oklab, var(--gradient-end-power-on) 56%, transparent)
+  ) !important;
 }
 
 .driver-popover-next-btn:hover,
@@ -461,10 +499,11 @@
   user-select: text;
 }
 
-*:focus {
+/* Mouse focus does not need a ring, but keyboard focus must stay visible.
+   Components add their own `focus-visible:ring-*`; this keeps the browser
+   default outline for anything that does not. */
+*:focus:not(:focus-visible) {
   outline: none;
-  outline-width: 0;
-  outline-color: transparent;
 }
 
 .flag-emoji {
@@ -492,6 +531,12 @@
 body.hover-reset,
 body.hover-reset * {
   pointer-events: none !important;
+}
+
+/* Reserve the scrollbar track so showing/hiding it never changes content
+   width (the "cards jump 8px" bug). */
+.content {
+  scrollbar-gutter: stable;
 }
 
 .no-scrollbar::-webkit-scrollbar {

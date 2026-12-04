@@ -58,7 +58,11 @@ function confirmDiagnosticActions(title: string, actions: DiagAction[]): boolean
   return window.confirm(`${title}\n\n${lines.join('\n')}\n\nПродолжить?`)
 }
 
-const ZapretMaintenanceCard: React.FC<Props> = ({ disabled = false, disabledReason, refreshKey }) => {
+const ZapretMaintenanceCard: React.FC<Props> = ({
+  disabled = false,
+  disabledReason,
+  refreshKey
+}) => {
   const [open, setOpen] = useState(false)
   const navigate = useNavigate()
   const [autoUpdate, setAutoUpdate] = useState<boolean | null>(null)
@@ -70,7 +74,9 @@ const ZapretMaintenanceCard: React.FC<Props> = ({ disabled = false, disabledReas
   const [discordBusy, setDiscordBusy] = useState(false)
 
   useEffect(() => {
-    zapretGetAutoUpdateCheck().then(setAutoUpdate).catch(() => setAutoUpdate(null))
+    zapretGetAutoUpdateCheck()
+      .then(setAutoUpdate)
+      .catch(() => setAutoUpdate(null))
   }, [refreshKey])
 
   const toggleAutoUpdate = async (value: boolean): Promise<void> => {
@@ -101,7 +107,8 @@ const ZapretMaintenanceCard: React.FC<Props> = ({ disabled = false, disabledReas
         const warn = result.checks.filter((c) => c.status === 'warn').length
         toast.success('Диагностика завершена', {
           id: tId,
-          description: bad || warn ? `Проблем: ${bad}, предупреждений: ${warn}` : 'Проблем не найдено.'
+          description:
+            bad || warn ? `Проблем: ${bad}, предупреждений: ${warn}` : 'Проблем не найдено.'
         })
       }
     } catch (e) {
@@ -219,10 +226,14 @@ const ZapretMaintenanceCard: React.FC<Props> = ({ disabled = false, disabledReas
             <span
               className={cn(
                 'text-xs font-normal',
-                failures ? 'text-red-400' : warnings ? 'text-amber-400' : 'text-emerald-400'
+                failures ? 'text-destructive' : warnings ? 'text-warning' : 'text-success'
               )}
             >
-              {failures ? `${failures} проблем` : warnings ? `${warnings} предупреждений` : 'всё в порядке'}
+              {failures
+                ? `${failures} проблем`
+                : warnings
+                  ? `${warnings} предупреждений`
+                  : 'всё в порядке'}
             </span>
           )}
         </CardTitle>
@@ -232,9 +243,15 @@ const ZapretMaintenanceCard: React.FC<Props> = ({ disabled = false, disabledReas
               variant="outline"
               size="sm"
               disabled={locked || diagBusy}
-              onClick={() => { void runDiagnostics() }}
+              onClick={() => {
+                void runDiagnostics()
+              }}
             >
-              {diagBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
+              {diagBusy ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <RefreshCw className="h-3.5 w-3.5" />
+              )}
               Проверить
             </Button>
           )}
@@ -243,119 +260,143 @@ const ZapretMaintenanceCard: React.FC<Props> = ({ disabled = false, disabledReas
             size="sm"
             onClick={() => setOpen((v) => !v)}
           >
-            {open
-              ? <><ChevronDown className="h-3.5 w-3.5" /> Свернуть</>
-              : <><ChevronRight className="h-3.5 w-3.5" /> Развернуть</>}
+            {open ? (
+              <>
+                <ChevronDown className="h-3.5 w-3.5" /> Свернуть
+              </>
+            ) : (
+              <>
+                <ChevronRight className="h-3.5 w-3.5" /> Развернуть
+              </>
+            )}
           </Button>
         </div>
       </CardHeader>
       {open && (
-      <CardContent className="space-y-4">
-        {disabled && disabledReason && (
-          <p className="text-[11px] text-muted-foreground">{disabledReason}</p>
-        )}
+        <CardContent className="space-y-4">
+          {disabled && disabledReason && (
+            <p className="text-xs text-muted-foreground">{disabledReason}</p>
+          )}
 
-        <div className="flex items-center justify-between gap-3 rounded-lg border border-stroke bg-muted/20 px-3 py-2">
-          <div className="min-w-0">
-            <div className="text-sm">Проверка обновлений Zapret</div>
-            <div className="text-[11px] text-muted-foreground">
-              Управляет файлом <code className="text-[11px]">utils/check_updates.enabled</code>.
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-stroke bg-muted/20 px-3 py-2">
+            <div className="min-w-0">
+              <div className="text-sm">Проверка обновлений Zapret</div>
+              <div className="text-xs text-muted-foreground">
+                Управляет файлом <code className="text-xs">utils/check_updates.enabled</code>.
+              </div>
             </div>
+            <Switch
+              checked={autoUpdate ?? false}
+              disabled={locked || savingAuto || autoUpdate === null}
+              onCheckedChange={(v) => {
+                void toggleAutoUpdate(v)
+              }}
+            />
           </div>
-          <Switch
-            checked={autoUpdate ?? false}
-            disabled={locked || savingAuto || autoUpdate === null}
-            onCheckedChange={(v) => { void toggleAutoUpdate(v) }}
-          />
-        </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-stroke bg-muted/20 px-3 py-2">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 text-sm">
-              <FileText className="h-4 w-4 text-muted-foreground" />
-              Файл hosts
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-stroke bg-muted/20 px-3 py-2">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 text-sm">
+                <FileText className="h-4 w-4 text-muted-foreground" />
+                Файл hosts
+              </div>
+              <div className="mt-0.5 text-xs text-muted-foreground">
+                Сервисы, DNS-профили и записи управляются в отдельном редакторе.
+              </div>
             </div>
-            <div className="mt-0.5 text-[11px] text-muted-foreground">
-              Сервисы, DNS-профили и записи управляются в отдельном редакторе.
-            </div>
+            <Button size="sm" variant="outline" onClick={() => navigate('/hosts')}>
+              Открыть редактор
+            </Button>
           </div>
-          <Button size="sm" variant="outline" onClick={() => navigate('/hosts')}>
-            Открыть редактор
-          </Button>
-        </div>
 
-        {report ? (
-          <div className="space-y-1.5">
-            {report.checks.map((check) => (
-              <div
-                key={check.id}
-                className="flex items-start gap-2 rounded-md border border-border/60 px-2.5 py-2"
-              >
-                <StatusIcon status={check.status} />
-                <div className="min-w-0 flex-1">
-                  <div className="text-sm">{check.title}</div>
-                  {check.detail && (
-                    <div className="mt-0.5 break-words text-[11px] text-muted-foreground">
-                      {check.detail}
-                    </div>
-                  )}
-                  {check.hint && check.status !== 'ok' && (
-                    <div className="mt-0.5 text-[11px] text-muted-foreground">{check.hint}</div>
+          {report ? (
+            <div className="space-y-1.5">
+              {report.checks.map((check) => (
+                <div
+                  key={check.id}
+                  className="flex items-start gap-2 rounded-lg border border-border/60 px-2.5 py-2"
+                >
+                  <StatusIcon status={check.status} />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm">{check.title}</div>
+                    {check.detail && (
+                      <div className="mt-0.5 break-words text-xs text-muted-foreground">
+                        {check.detail}
+                      </div>
+                    )}
+                    {check.hint && check.status !== 'ok' && (
+                      <div className="mt-0.5 text-xs text-muted-foreground">{check.hint}</div>
+                    )}
+                  </div>
+                  {check.fix && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => {
+                        void applyFix(check)
+                      }}
+                      disabled={locked || fixing !== null}
+                    >
+                      {fixing === check.id ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : null}
+                      Исправить
+                    </Button>
                   )}
                 </div>
-                {check.fix && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => { void applyFix(check) }}
-                    disabled={locked || fixing !== null}
-                  >
-                    {fixing === check.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-                    Исправить
-                  </Button>
-                )}
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p className="text-[11px] text-muted-foreground">
-            Нажмите «Проверить», чтобы выполнить проверки BFE, прокси, TCP timestamps, конфликтов,
-            VPN, DNS и hosts.
-          </p>
-        )}
+              ))}
+            </div>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              Нажмите «Проверить», чтобы выполнить проверки BFE, прокси, TCP timestamps, конфликтов,
+              VPN, DNS и hosts.
+            </p>
+          )}
 
-        <div className="flex flex-wrap gap-2 border-t border-stroke pt-3">
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => { void runTests() }}
-            disabled={locked || testsBusy}
-            title="Резервный запуск родного utils\test zapret.ps1 в отдельном окне. Обычный тест с результатами в интерфейсе — в карточке «Стратегии»."
-          >
-            {testsBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Terminal className="h-3.5 w-3.5" />}
-            Тесты в консоли
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => { void clearDiscord() }}
-            disabled={locked || discordBusy}
-            className="text-red-400 hover:text-red-300"
-          >
-            {discordBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
-            Очистить кэш Discord
-          </Button>
-        </div>
-      </CardContent>
+          <div className="flex flex-wrap gap-2 border-t border-stroke pt-3">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                void runTests()
+              }}
+              disabled={locked || testsBusy}
+              title="Резервный запуск родного utils\test zapret.ps1 в отдельном окне. Обычный тест с результатами в интерфейсе — в карточке «Стратегии»."
+            >
+              {testsBusy ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Terminal className="h-3.5 w-3.5" />
+              )}
+              Тесты в консоли
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                void clearDiscord()
+              }}
+              disabled={locked || discordBusy}
+              className="text-destructive hover:opacity-80"
+            >
+              {discordBusy ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Trash2 className="h-3.5 w-3.5" />
+              )}
+              Очистить кэш Discord
+            </Button>
+          </div>
+        </CardContent>
       )}
     </Card>
   )
 }
 
 const StatusIcon: React.FC<{ status: DiagStatus }> = ({ status }) => {
-  if (status === 'ok') return <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
-  if (status === 'warn') return <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
-  if (status === 'fail') return <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
+  if (status === 'ok') return <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" />
+  if (status === 'warn') return <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
+  if (status === 'fail') return <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
   return <Info className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
 }
 
