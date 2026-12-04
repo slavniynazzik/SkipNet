@@ -22,6 +22,7 @@ import { EmptyState } from '@renderer/components/ui/empty-state'
 import HostsServiceCard from '@renderer/components/hosts-service-card'
 import { pluralRu } from '@renderer/lib/plural'
 import { matchesService } from '@renderer/lib/hosts-search'
+import { flowsealServicesToEnable } from '@renderer/lib/hosts-preset'
 import {
   hostsApply,
   hostsDisableAll,
@@ -47,6 +48,10 @@ const SECTIONS: Array<{
   { key: 'other', title: 'Остальные сервисы', hint: 'закрыты для России, нужен DNS-профиль' }
 ]
 
+/**
+ * One-click Flowseal preset: Discord plus the upstream voice-server list.
+ * These ids are stable across catalog releases; missing ids are skipped.
+ */
 function isEnabled(selection: HostsSelection | undefined): boolean {
   return !!selection && selection !== 'off'
 }
@@ -212,8 +217,40 @@ const Hosts: React.FC = () => {
     void runAction('disableAll', hostsDisableAll)
   }
 
-  const updateCatalog = async (): Promise<void> => {
-    if (busyAction || busyService) return
+  const applyFlowseal = (): void => {
+    if (!catalog || uiBusy) return
+    const toEnable = flowsealServicesToEnable(catalog.services, state?.selection)
+    if (toEnable.length === 0) {
+      toast.info('Записи Flowseal уже включены')
+      return
+    }
+    if (
+      !window.confirm(
+        'Включить записи Flowseal для Discord?\n\n' +
+          'SkipNet добавит адреса Discord и голосовых серверов в системный hosts. ' +
+          'Остальные строки файла не изменятся, перед записью создаётся бэкап.'
+      )
+    ) {
+      return
+    }
+    void (async () => {
+      setBusyAction('flowseal')
+      try {
+        let last: HostsOperationResult | null = null
+        for (const id of toEnable) last = await hostsSetService(id, 'hosts')
+        if (last) accept(last, 'Записи Flowseal включены')
+      } catch (e) {
+        toast.error('Не удалось включить записи Flowseal', {
+          description: e instanceof Error ? e.message : String(e)
+        })
+        await reload()
+      } finally {
+        setBusyAction(null)
+      }
+    })()
+  }
+
+  const updateCatalog = async (): Promise<void> => {    if (busyAction || busyService) return
     setBusyAction('catalog')
     try {
       const result = await hostsUpdateCatalog()
@@ -385,6 +422,19 @@ const Hosts: React.FC = () => {
                   </option>
                 ))}
               </Select>
+              <Button
+                size="sm"
+                onClick={applyFlowseal}
+                disabled={controlsLocked}
+                title="Включить записи Discord и голосовых серверов из списка Flowseal одним действием"
+              >
+                {busyAction === 'flowseal' ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                )}
+                Решение Flowseal
+              </Button>
               <Button size="sm" variant="outline" onClick={disableAll} disabled={controlsLocked}>
                 <ShieldOff className="h-3.5 w-3.5" />
                 Выключить все
