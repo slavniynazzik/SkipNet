@@ -11,6 +11,7 @@ import {
   ZAPRET_CORE_IMAGES,
   ZAPRET_VERSION_MARKER,
   hasZapret2Lua,
+  isLegacyIpSetPlaceholder,
   isZapretCoreImage
 } from './zapret-core'
 import { applyYoutubeWsToBundle, getYoutubeWsSettings } from './zapret-youtube-ws'
@@ -76,6 +77,15 @@ function preserveBundleUserData(previousDir: string, stagingDir: string): string
     const destination = path.join(stagingDir, ...relative.split('/'))
     if (!existsSync(source)) return
     if (!overwrite && existsSync(destination)) return
+    // 1.9.0 shipped upstream's placeholder IP list; it is not a user choice.
+    // Keep the freshly extracted bundle's real list instead of restoring it.
+    if (relative === 'lists/ipset-all.txt' && existsSync(destination)) {
+      try {
+        if (isLegacyIpSetPlaceholder(readFileSync(source, 'utf-8'))) return
+      } catch {
+        /* unreadable: fall through and preserve as before */
+      }
+    }
     mkdirSync(path.dirname(destination), { recursive: true })
     copyFileSync(source, destination)
     preserved.push(relative)

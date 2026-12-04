@@ -4,10 +4,12 @@ import path from 'path'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   LAST_ZAPRET_1X_VERSION,
+  LEGACY_IPSET_PLACEHOLDER,
   ZAPRET_CORE_IMAGES,
   ZAPRET_VERSION_MARKER,
   detectZapretCore,
   hasZapret2Lua,
+  isLegacyIpSetPlaceholder,
   isZapretCoreImage,
   readZapretBundleVersion,
   resolveInstalledVersion,
@@ -127,5 +129,19 @@ describe('resolveInstalledVersion', () => {
   it('uses the bundled version when config is 1.x but the core is zapret2', () => {
     const dir = makeBundle(['bin/winws2.exe'])
     expect(resolveInstalledVersion('1.10.4', dir, '2.0.0')).toBe('2.0.0')
+  })
+})
+
+describe('legacy ipset placeholder', () => {
+  it('recognises the one-line 2.0.0 placeholder regardless of line endings', () => {
+    expect(isLegacyIpSetPlaceholder(LEGACY_IPSET_PLACEHOLDER)).toBe(true)
+    expect(isLegacyIpSetPlaceholder(`${LEGACY_IPSET_PLACEHOLDER}\r\n`)).toBe(true)
+    expect(isLegacyIpSetPlaceholder(`  ${LEGACY_IPSET_PLACEHOLDER}\n\n`)).toBe(true)
+  })
+
+  it('treats any real address list as user data', () => {
+    expect(isLegacyIpSetPlaceholder('1.0.0.0/24\r\n1.1.1.0/24\r\n')).toBe(false)
+    expect(isLegacyIpSetPlaceholder('203.0.113.113/32\r\n1.1.1.0/24')).toBe(false)
+    expect(isLegacyIpSetPlaceholder('')).toBe(false)
   })
 })

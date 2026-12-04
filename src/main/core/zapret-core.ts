@@ -27,6 +27,20 @@ export const LAST_ZAPRET_1X_VERSION = '1.10.4'
  */
 export const ZAPRET_VERSION_MARKER = '.skipnet-version'
 
+/**
+ * Upstream 2.0.0 ships `lists/ipset-all.txt` as a one-line documentation
+ * placeholder (a reserved TEST-NET-3 address), and SkipNet 1.9.0 installed
+ * exactly that file. Preserving it as "user data" on the next in-app Zapret
+ * update would keep `Loaded 1 ip/subnets` forever, so the updater recognises it
+ * and lets the new bundle's real list win. Any other content is user data and
+ * is still preserved.
+ */
+export const LEGACY_IPSET_PLACEHOLDER = '203.0.113.113/32'
+
+export function isLegacyIpSetPlaceholder(text: string): boolean {
+  return text.trim() === LEGACY_IPSET_PLACEHOLDER
+}
+
 /** Every known core executable name, newest first. */
 export const ZAPRET_CORE_IMAGES = ['winws2.exe', 'winws.exe'] as const
 
