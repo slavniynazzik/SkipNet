@@ -344,7 +344,61 @@ const Hosts: React.FC = () => {
                   {autoCount > 0 ? ` · авто-DNS: ${autoCount}` : ''}
                 </div>
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  size="sm"
+                  onClick={applyFlowseal}
+                  disabled={controlsLocked}
+                  title="Включить записи Discord и голосовых серверов из списка Flowseal одним действием"
+                >
+                  {busyAction === 'flowseal' ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                  )}
+                  Решение Flowseal
+                </Button>
+                <Button size="sm" variant="outline" onClick={disableAll} disabled={controlsLocked}>
+                  <ShieldOff className="h-3.5 w-3.5" />
+                  Выключить все
+                </Button>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-stroke pt-3">
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-muted-foreground">DNS для всех</span>
+                <Select
+                  size="sm"
+                  value={state?.defaultDnsProfile ?? ''}
+                  onChange={(event) => {
+                    void runAction('dnsAll', () => hostsSetDnsForAll(event.target.value))
+                  }}
+                  disabled={!state || controlsLocked}
+                  title="Профиль для всех включённых DNS-сервисов"
+                  className="max-w-56"
+                >
+                  <option value="auto">Авто (подобрать)</option>
+                  {profiles.map((profile) => (
+                    <option key={profile.id} value={profile.id}>
+                      {profile.name}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <div className="relative min-w-56 flex-1 sm:ml-auto sm:max-w-xs">
+                <Search className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Поиск сервиса или домена"
+                  className="h-8 pl-7 text-xs"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Button
                   size="sm"
                   variant="outline"
@@ -377,10 +431,6 @@ const Hosts: React.FC = () => {
                   )}
                   Проверить адреса
                 </Button>
-                <Button size="sm" variant="outline" onClick={openFile}>
-                  <FileText className="h-3.5 w-3.5" />
-                  Файл hosts
-                </Button>
                 <Button
                   size="sm"
                   variant="outline"
@@ -396,72 +446,31 @@ const Hosts: React.FC = () => {
                   )}
                   Сбросить DNS
                 </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    void updateCatalog()
+                  }}
+                  disabled={uiBusy}
+                >
+                  {busyAction === 'catalog' ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <RefreshCw className="h-3.5 w-3.5" />
+                  )}
+                  Обновить каталог
+                </Button>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button size="sm" variant="outline" onClick={openFile}>
+                  <FileText className="h-3.5 w-3.5" />
+                  Файл hosts
+                </Button>
                 <Button size="sm" variant="outline" onClick={restoreBackup} disabled={uiBusy}>
                   <RotateCcw className="h-3.5 w-3.5" />
                   Из бэкапа
                 </Button>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 border-t border-stroke pt-3">
-              <span className="text-xs text-muted-foreground">DNS для всех</span>
-              <Select
-                size="sm"
-                value={state?.defaultDnsProfile ?? ''}
-                onChange={(event) => {
-                  void runAction('dnsAll', () => hostsSetDnsForAll(event.target.value))
-                }}
-                disabled={!state || controlsLocked}
-                title="Профиль для всех включённых DNS-сервисов"
-                className="max-w-56"
-              >
-                <option value="auto">Авто (подобрать)</option>
-                {profiles.map((profile) => (
-                  <option key={profile.id} value={profile.id}>
-                    {profile.name}
-                  </option>
-                ))}
-              </Select>
-              <Button
-                size="sm"
-                onClick={applyFlowseal}
-                disabled={controlsLocked}
-                title="Включить записи Discord и голосовых серверов из списка Flowseal одним действием"
-              >
-                {busyAction === 'flowseal' ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <ShieldCheck className="h-3.5 w-3.5" />
-                )}
-                Решение Flowseal
-              </Button>
-              <Button size="sm" variant="outline" onClick={disableAll} disabled={controlsLocked}>
-                <ShieldOff className="h-3.5 w-3.5" />
-                Выключить все
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => {
-                  void updateCatalog()
-                }}
-                disabled={uiBusy}
-              >
-                {busyAction === 'catalog' ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <RefreshCw className="h-3.5 w-3.5" />
-                )}
-                Обновить каталог
-              </Button>
-              <div className="relative min-w-56 flex-1">
-                <Search className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Поиск сервиса или домена"
-                  className="h-8 pl-7 text-xs"
-                />
               </div>
             </div>
           </CardContent>

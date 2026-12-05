@@ -4,6 +4,7 @@ import { Loader2, Download, Sparkles, X } from 'lucide-react'
 import { appInstallUpdate } from '@renderer/utils/ipc'
 import { useUpdateCheck } from '@renderer/hooks/use-update-check'
 import { Button } from '@renderer/components/ui/button'
+import { parseReleaseNotes } from '@renderer/lib/release-notes'
 
 const POLL_INTERVAL_MS = 60 * 60 * 1000 // 1 h
 
@@ -82,6 +83,8 @@ export default function AppUpdateOverlay(): React.ReactElement | null {
 
   if (!visible || !info) return null
 
+  const releaseBlocks = parseReleaseNotes(info.releaseNotes)
+
   return (
     // Radix Dialog gives this overlay real dialog semantics for free: focus
     // trap, `role="dialog"`, `aria-modal`, `aria-labelledby` from the title,
@@ -118,7 +121,7 @@ export default function AppUpdateOverlay(): React.ReactElement | null {
           }}
           className="fixed inset-0 z-modal grid place-items-center overflow-y-auto p-4 outline-none"
         >
-          <div className="relative w-full max-w-xl rounded-2xl border border-border bg-popover p-6 text-popover-foreground shadow-2xl sm:p-8">
+          <div className="relative w-full max-w-2xl rounded-2xl border border-border bg-popover p-6 text-popover-foreground shadow-2xl sm:p-7">
             {/* Card uses the same theme tokens as the rest of the UI: bg-popover
               and text-popover-foreground resolve to white-on-dark in dark mode
               and dark-on-white in light mode automatically via next-themes.
@@ -148,16 +151,39 @@ export default function AppUpdateOverlay(): React.ReactElement | null {
                   Текущая версия: <span className="font-mono">v{info.installed}</span>
                   {info.latest ? (
                     <>
-                      {'  →  '}
+                      {'  ->  '}
                       <span className="font-mono font-semibold text-foreground">
                         v{info.latest}
                       </span>
                     </>
                   ) : null}
                 </div>
-                {info.releaseNotes ? (
-                  <div className="mt-4 max-h-44 overflow-y-auto rounded-lg border border-border bg-muted/50 p-3 text-sm whitespace-pre-wrap leading-relaxed">
-                    {info.releaseNotes}
+                {releaseBlocks.length > 0 ? (
+                  <div className="custom-scrollbar mt-4 max-h-52 overflow-y-auto rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm leading-relaxed">
+                    <div className="space-y-2.5 pr-1">
+                      {releaseBlocks.map((block, index) =>
+                        block.type === 'heading' ? (
+                          <div
+                            key={`${block.type}-${index}`}
+                            className="pt-1 text-sm font-semibold text-foreground first:pt-0"
+                          >
+                            {block.text}
+                          </div>
+                        ) : block.type === 'bullet' ? (
+                          <div key={`${block.type}-${index}`} className="flex gap-2">
+                            <span
+                              aria-hidden
+                              className="mt-[0.55em] size-1.5 shrink-0 rounded-full bg-muted-foreground/60"
+                            />
+                            <span className="min-w-0">{block.text}</span>
+                          </div>
+                        ) : (
+                          <p key={`${block.type}-${index}`} className="text-muted-foreground">
+                            {block.text}
+                          </p>
+                        )
+                      )}
+                    </div>
                   </div>
                 ) : null}
                 {error ? (
@@ -168,7 +194,7 @@ export default function AppUpdateOverlay(): React.ReactElement | null {
               </div>
             </div>
 
-            <div className="mt-6 flex items-center justify-end gap-2">
+            <div className="mt-5 flex flex-wrap items-center justify-end gap-2">
               <Button
                 variant="ghost"
                 onClick={() => {
@@ -176,13 +202,13 @@ export default function AppUpdateOverlay(): React.ReactElement | null {
                 }}
                 disabled={installing || dismissing}
               >
-                {dismissing ? 'Сохраняем…' : 'Позже'}
+                {dismissing ? 'Сохраняем...' : 'Позже'}
               </Button>
               <Button ref={installRef} onClick={handleInstall} disabled={installing || dismissing}>
                 {installing ? (
                   <>
                     <Loader2 className="size-4 mr-2 animate-spin" />
-                    Загрузка…
+                    Загрузка...
                   </>
                 ) : (
                   <>
@@ -194,7 +220,7 @@ export default function AppUpdateOverlay(): React.ReactElement | null {
             </div>
 
             <div className="mt-3 text-xs text-muted-foreground leading-relaxed">
-              SkipNet закроется на 5–10 секунд для установки и запустится снова автоматически. Все
+              SkipNet закроется на 5-10 секунд для установки и запустится снова автоматически. Все
               настройки и конфиги сохраняются.
             </div>
           </div>
