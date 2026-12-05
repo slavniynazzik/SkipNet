@@ -255,13 +255,12 @@ export function selectOwnedKillTargets(input: {
   enumerated: readonly ProcessEntry[]
   roots: readonly string[]
 }): number[] {
+  // `input.tracked` is deliberately ignored. A Windows PID can be recycled, so
+  // the tracker alone must never authorise a kill: tracked processes are
+  // identity-checked in `killTrackedProcesses` via `isTrackedProcessMatch`.
+  // Here only entries whose *current* image path is inside our resources tree
+  // qualify, which a foreign process reusing a stale PID cannot satisfy.
   const pids = new Set<number>()
-  if (input.tracked.length > 0) {
-    for (const entry of input.tracked) {
-      if (Number.isInteger(entry.pid) && entry.pid > 0) pids.add(entry.pid)
-    }
-    return [...pids]
-  }
   for (const entry of input.enumerated) {
     if (!Number.isInteger(entry.pid) || entry.pid <= 0) continue
     if (isOwnedImagePath(entry.imagePath, input.roots)) pids.add(entry.pid)

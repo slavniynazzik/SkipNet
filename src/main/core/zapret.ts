@@ -20,7 +20,13 @@ import {
   isProcessAlive,
   killOwnedComponent
 } from './process-kill'
-import { hasParentSegment, parseTasklistCsv, trackProcess, untrackProcess } from './process-ownership'
+import { parseTasklistCsv, trackProcess, untrackProcess } from './process-ownership'
+import {
+  checkArchiveBudget,
+  resolveArchiveEntryPath,
+  resolveArchiveVersion,
+  safeArchiveRelativePath
+} from './archive-path'
 import { isWindowsServiceRunning } from './zapret-diagnostics'
 import { getAppConfig } from '../config'
 import { broadcast } from '../utils/broadcast'
@@ -145,8 +151,18 @@ export function listStrategies(): StrategyDescriptor[] {
   return out.sort((a, b) => a.title.localeCompare(b.title))
 }
 
+export interface InstallZapretArchiveOptions {
+  /**
+   * Release version the archive was downloaded for. Used when the archive
+   * cannot be identified from its top-level folder, so the version marker is
+   * written inside the same install transaction instead of in a second step.
+   */
+  expectedVersion?: string
+}
+
 export function installZapretArchive(
-  zipBytes: Uint8Array
+  zipBytes: Uint8Array,
+  options: InstallZapretArchiveOptions = {}
 ): Promise<{ strategies: number; installedVersion?: string }> {
   // Hold the operation lock for the whole install: a Start/Stop IPC landing
   // while `resources/zapret` is renamed away would otherwise fail or spawn
@@ -154,12 +170,13 @@ export function installZapretArchive(
   // does not re-enter this (non-reentrant) lock.
   return withLock(async () => {
     await preemptStrategyTest()
-    return installZapretArchiveImpl(zipBytes)
+    return installZapretArchiveImpl(zipBytes, options)
   })
 }
 
 async function installZapretArchiveImpl(
-  zipBytes: Uint8Array
+  zipBytes: Uint8Array,
+  options: InstallZapretArchiveOptions
 ): Promise<{ strategies: number; installedVersion?: string }> {
   if (!zipBytes || zipBytes.length === 0) {
     throw new Error('Пустой архив')
@@ -184,14 +201,59 @@ async function installZapretArchiveImpl(
     throw new Error('Архив не содержит general.bat — это не сборка Zapret')
   }
 
-  const generalPath = normalize(generalEntry.entryName)
+  // The strategy path becomes the root prefix for every other entry. Validate
+  // it before it is used as a string prefix, so a crafted `../general.bat`
+  // cannot make the installer treat traversal entries as in-bundle files.
+  const generalPath = safeArchiveRelativePath(normalize(generalEntry.entryName))
+  if (!generalPath) {
+    throw new Error('Архив содержит небезопасный путь к general.bat')
+  }
   const rootPrefix = generalPath.includes('/')
     ? generalPath.slice(0, generalPath.lastIndexOf('/') + 1)
     : ''
 
   const entryNames = new Set(
-    entries.filter((e) => !e.isDirectory).map((e) => normalize(e.entryName).toLowerCase())
+    entries
+      .filter((e) => !e.isDirectory)
+      .map((e) => safeArchiveRelativePath(normalize(e.entryName)))
+      .filter((name): name is string => !!name)
+      .map((name) => name.toLowerCase())
   )
+
+  // Validate the whole payload before stopping the running bypass. A malicious
+  // or corrupt archive must not take down a working WinDivert setup.
+  const filesToExtract: Array<{ entry: AdmZip.IZipEntry; rel: string }> = []
+  let declaredTotalBytes = 0
+  for (const e of entries) {
+    if (e.isDirectory) continue
+    const name = normalize(e.entryName)
+    // Reject an unsafe name even when it would be skipped by the prefix
+    // filter: a `C:/...` or `..` entry is never valid in a bundle.
+    if (!safeArchiveRelativePath(name)) {
+      throw new Error(`Архив содержит небезопасный путь: ${e.entryName}`)
+    }
+    if (rootPrefix && !name.startsWith(rootPrefix)) continue
+    const rel = name.slice(rootPrefix.length)
+    if (!rel) continue
+    const safeRel = safeArchiveRelativePath(rel)
+    if (!safeRel) {
+      throw new Error(`Архив содержит небезопасный путь: ${e.entryName}`)
+    }
+    const declaredBytes = Number(e.header.size)
+    declaredTotalBytes += Number.isFinite(declaredBytes) && declaredBytes > 0 ? declaredBytes : 0
+    const budgetError = checkArchiveBudget({
+      entryBytes: Number.isFinite(declaredBytes) ? declaredBytes : Number.NaN,
+      totalBytes: declaredTotalBytes,
+      entries: filesToExtract.length
+    })
+    if (budgetError) {
+      throw new Error(`Архив превышает безопасные лимиты распаковки (${budgetError})`)
+    }
+    filesToExtract.push({ entry: e, rel: safeRel })
+  }
+
+  const recordedVersion = resolveArchiveVersion(rootPrefix, options.expectedVersion)
+
   const hasBin = ZAPRET_CORE_IMAGES.some((image) =>
     entryNames.has(`${rootPrefix}bin/${image}`.toLowerCase())
   )
@@ -271,19 +333,30 @@ async function installZapretArchiveImpl(
   mkdirSync(staging, { recursive: true })
 
   let written = 0
+  let extractedBytes = 0
   let preserved: string[] = []
   try {
-    for (const e of entries) {
-      if (e.isDirectory) continue
-      const name = normalize(e.entryName)
-      if (rootPrefix && !name.startsWith(rootPrefix)) continue
-      const rel = name.slice(rootPrefix.length)
-      if (!rel) continue
-      // Defensive: refuse path-traversal entries.
-      if (hasParentSegment(rel)) continue
-      const out = path.join(staging, rel)
+    for (const { entry: e, rel } of filesToExtract) {
+      // Resolve + containment check is authoritative: absolute/drive/UNC
+      // names and any remaining `..` are rejected here even if the pre-scan
+      // and extraction disagree about separators.
+      const out = resolveArchiveEntryPath(staging, rel)
+      if (!out) {
+        throw new Error(`Архив содержит небезопасный путь: ${e.entryName}`)
+      }
+      const data = e.getData()
+      const nextTotal = extractedBytes + data.length
+      const budgetError = checkArchiveBudget({
+        entryBytes: data.length,
+        totalBytes: nextTotal,
+        entries: written
+      })
+      if (budgetError) {
+        throw new Error(`Архив превышает безопасные лимиты распаковки (${budgetError})`)
+      }
       mkdirSync(path.dirname(out), { recursive: true })
-      writeFileSync(out, e.getData())
+      writeFileSync(out, data)
+      extractedBytes = nextTotal
       written++
     }
 
@@ -363,6 +436,12 @@ async function installZapretArchiveImpl(
     const files = collectComponentExecutableFiles(resourcesRoot, dest)
     updateManifestEntries(resourcesRoot, files)
     verifyZapretBundle(dest)
+    // Record the version in the same transaction as the verified files. The
+    // updater prefers this marker over `config.yaml`, so a crash after the
+    // directory swap can never leave a stale "already installed" claim.
+    if (recordedVersion) {
+      writeFileSync(path.join(dest, ZAPRET_VERSION_MARKER), `${recordedVersion}\n`)
+    }
   } catch (e) {
     try { rmSync(dest, { recursive: true, force: true }) } catch { /* noop */ }
     if (hadPrevious) {
@@ -382,34 +461,14 @@ async function installZapretArchiveImpl(
     try { rmSync(previous, { recursive: true, force: true }) } catch { /* noop */ }
   }
 
-  // Try to infer the upstream release version from the archive's top-level
-  // folder, e.g. "zapret-discord-youtube-1.7.7/" → "1.7.7". Falls back to
-  // undefined for archives unpacked at the zip root or with custom prefix.
-  let installedVersion: string | undefined
-  if (rootPrefix) {
-    const m = rootPrefix.match(/zapret-discord-youtube-(.+?)\/?$/i)
-    if (m) installedVersion = m[1]
-  }
-
-  // Record the version next to the files it describes. The updater prefers
-  // this marker over `config.yaml`, so an app update that restores the
-  // bundled tree can never leave a stale "already installed" claim behind.
-  if (installedVersion) {
-    try {
-      writeFileSync(path.join(dest, ZAPRET_VERSION_MARKER), `${installedVersion}\n`)
-    } catch {
-      /* marker is an optimisation — the config fallback still works */
-    }
-  }
-
   const list = listStrategies()
   log(
     'info',
     `Zapret bundle installed: ${written} files, ${list.length} strategies` +
       (preserved.length ? `, preserved ${preserved.length} user files` : '') +
-      (installedVersion ? `, version ${installedVersion}` : '')
+      (recordedVersion ? `, version ${recordedVersion}` : '')
   )
-  return { strategies: list.length, installedVersion }
+  return { strategies: list.length, installedVersion: recordedVersion }
 }
 
 // Serialise start/stop/restart so concurrent IPC invocations cannot race.

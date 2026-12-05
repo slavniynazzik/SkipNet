@@ -1,5 +1,3 @@
-import { writeFileSync } from 'fs'
-import path from 'path'
 import { installZapretArchive, getZapretStatus, listStrategies, startZapret } from './zapret'
 import { getAppConfig, patchAppConfig } from '../config'
 import type { PersistedUpdateCache, UpdateCacheMetadata } from '../utils/update-cache'
@@ -14,7 +12,7 @@ import {
   type GhRelease
 } from '../utils/github'
 import { assertExpectedReleaseTag, verifyAsset } from './update-integrity'
-import { ZAPRET_VERSION_MARKER, resolveInstalledVersion } from './zapret-core'
+import { resolveInstalledVersion } from './zapret-core'
 import { zapretBundleDir } from '../utils/dirs'
 import { compareVersion } from '../../shared/version'
 
@@ -203,17 +201,9 @@ export async function installZapretUpdate(
   const previous = getZapretStatus().state
   const wasRunning = previous === 'running' || previous === 'starting'
 
-  const result = await installZapretArchive(new Uint8Array(buf))
-
-  // Archives with a custom top-level folder have no inferable version; the
-  // release tag is authoritative, so record it for the next startup.
-  if (!result.installedVersion && expectedVersion) {
-    try {
-      writeFileSync(path.join(zapretBundleDir(), ZAPRET_VERSION_MARKER), `${expectedVersion}\n`)
-    } catch {
-      /* best-effort — config still carries the version */
-    }
-  }
+  const result = await installZapretArchive(new Uint8Array(buf), {
+    expectedVersion: expectedVersion ?? undefined
+  })
 
   const finalVersion = result.installedVersion ?? expectedVersion ?? undefined
   const cfg = await getAppConfig()

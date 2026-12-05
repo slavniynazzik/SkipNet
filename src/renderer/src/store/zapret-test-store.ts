@@ -38,6 +38,8 @@ let progressSeen = false
 
 export const attachZapretTestStore = (): (() => void) => {
   progressSeen = false
+  lastToastedRanAt = null
+  let detached = false
 
   const off = window.skipnet.on('zapret:testProgress', (...args) => {
     const [p] = args as [StrategyTestProgress]
@@ -94,15 +96,23 @@ export const attachZapretTestStore = (): (() => void) => {
     zapretGetStrategyTestResults().catch(() => null),
     zapretIsStrategyTestRunning().catch(() => false)
   ]).then(([report, running]) => {
-    if (progressSeen) return
+    // A detach during hydration (HMR / StrictMode double mount) must not let
+    // the old session's snapshot overwrite the fresh one.
+    if (detached || progressSeen) return
     useZapretTestStore.getState().set({
       report: report ?? null,
       isRunning: running,
       progress: running ? { phase: 'testing' } : null
     })
   }).finally(() => {
-    useZapretTestStore.getState().set({ hydrated: true })
+    if (!detached) useZapretTestStore.getState().set({ hydrated: true })
   })
 
-  return off
+  return () => {
+    detached = true
+    off()
+    // Module-level toast bookkeeping must not leak across attach sessions.
+    progressSeen = false
+    lastToastedRanAt = null
+  }
 }

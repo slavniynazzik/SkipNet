@@ -218,7 +218,7 @@ function writeUpgradeMarker(): void {
       }
     }
   } catch (e) {
-    console.warn('[app-updater] write upgrade marker failed:', e)
+    appLog('warn', `[app-updater] write upgrade marker failed: ${e instanceof Error ? e.message : String(e)}`)
   }
 }
 
@@ -441,7 +441,9 @@ export async function installAppUpdate(tag: string): Promise<{ scheduled: true }
       `Не удалось запустить установщик: ${e instanceof Error ? e.message : String(e)}`
     )
   }
-  child.on('error', (e) => console.error('[app-updater] installer error:', e))
+  child.on('error', (e) =>
+    appLog('error', `[app-updater] installer error: ${e instanceof Error ? e.message : String(e)}`)
+  )
   child.unref()
 
   // Re-launch watcher. `--force-run` lets the installer start SkipNet after a
@@ -549,7 +551,7 @@ export async function installAppUpdate(tag: string): Promise<{ scheduled: true }
       // Base64 of a ~4 KB script is ~11 KB — comfortably below the ~32 KB
       // command-line limit of CreateProcess.
       if (args[args.length - 1].length > 26_000) {
-        console.warn('[app-updater] relaunch watcher script too large — skipping')
+        appLog('warn', '[app-updater] relaunch watcher script too large — skipping')
       } else {
         const watcher = spawn(sysBin('powershell.exe'), args, {
           detached: true,
@@ -557,7 +559,10 @@ export async function installAppUpdate(tag: string): Promise<{ scheduled: true }
           windowsHide: true
         })
         watcher.on('error', (e) =>
-          console.error('[app-updater] relaunch watcher spawn error:', e)
+          appLog(
+            'warn',
+            `[app-updater] relaunch watcher spawn error: ${e instanceof Error ? e.message : String(e)}`
+          )
         )
         watcher.unref()
       }
@@ -565,7 +570,10 @@ export async function installAppUpdate(tag: string): Promise<{ scheduled: true }
       // Watcher is best-effort — if it fails the user just has to
       // double-click the desktop shortcut after install. Don't block
       // the upgrade itself on this.
-      console.warn('[app-updater] relaunch watcher setup failed:', e)
+      appLog(
+        'warn',
+        `[app-updater] relaunch watcher setup failed: ${e instanceof Error ? e.message : String(e)}`
+      )
     }
   }
 

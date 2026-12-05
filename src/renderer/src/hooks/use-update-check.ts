@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { toast } from 'sonner'
 import useSWR from 'swr'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
@@ -167,6 +167,16 @@ export function useUpdateCheck<K extends UpdateKind>(kind: K): UseUpdateCheckRes
 
   const [checking, setChecking] = useState(false)
   const inflightRef = useRef<Promise<UpdateInfoMap[K]> | null>(null)
+  // A manual check can outlive the page that started it; never call setState
+  // after unmount (the SWR cache and manual store are module-level, so the
+  // result itself is still recorded and picked up by the next mount).
+  const mountedRef = useRef(true)
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
 
   const check = useCallback((): Promise<UpdateInfoMap[K]> => {
     // A double click on "Проверить" must not fire two GitHub requests; the
@@ -191,7 +201,7 @@ export function useUpdateCheck<K extends UpdateKind>(kind: K): UseUpdateCheckRes
         return fresh
       } finally {
         inflightRef.current = null
-        setChecking(false)
+        if (mountedRef.current) setChecking(false)
       }
     })()
     inflightRef.current = run

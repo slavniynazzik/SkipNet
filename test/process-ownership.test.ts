@@ -246,14 +246,24 @@ describe('selectOwnedKillTargets', () => {
   })
   const entry = (pid: number, imagePath: string): ProcessEntry => ({ pid, imagePath })
 
-  it('prefers tracked pids over the process table', () => {
+  it('never selects a tracked pid that the process table no longer shows', () => {
     expect(
       selectOwnedKillTargets({
         tracked: [tracked(100)],
         enumerated: [entry(200, path.join(ROOT, 'bin', 'winws.exe'))],
         roots: [ROOT]
       })
-    ).toEqual([100])
+    ).toEqual([200])
+  })
+
+  it('never selects a reused pid whose current image lives outside our roots', () => {
+    expect(
+      selectOwnedKillTargets({
+        tracked: [tracked(100)],
+        enumerated: [entry(100, path.resolve('C:', 'Other', 'winws.exe'))],
+        roots: [ROOT]
+      })
+    ).toEqual([])
   })
 
   it('falls back to owned paths when nothing is tracked', () => {
